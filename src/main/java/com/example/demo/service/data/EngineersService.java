@@ -2,6 +2,7 @@ package com.example.demo.service.data;
 
 import com.example.demo.models.Engineers;
 import com.example.demo.repository.EngineersRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.rest.webmvc.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -16,15 +17,15 @@ public class EngineersService {
     @Autowired
     EngineersRepository engineersRepository;
 
-    public ResponseEntity<List<Engineers>> getAllEngineers() {
-        return new ResponseEntity<>(engineersRepository.findAll(), HttpStatus.OK);
+    @Transactional
+    public ResponseEntity<List<String>> getAllEngineers() {
+        return new ResponseEntity<>(engineersRepository.findAllEngineerNames(), HttpStatus.OK);
     }
 
     public Engineers getEngineerById(Long id){
-        Engineers engineers = engineersRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Engineers Not Found for ID: " + id));
 
-        return engineers;
+        return engineersRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Engineers Not Found for ID: " + id));
     }
 
     public ResponseEntity<Engineers> addNewEngineer(Engineers engineer) {

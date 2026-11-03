@@ -20,6 +20,7 @@ public class MaterialIssueRequest {
     private Long id;
 
     private String projectName;
+    private Long projectProfileId;
     private String projectNumber;
     private String workOrderNo;
     private String requestedBy;
@@ -42,4 +43,8 @@ public class MaterialIssueRequest {
     private Double  totalSqm;
 
     private String issueReturn;
+
+    private Boolean storeManager;
+
+    private Boolean generalManager;
 }

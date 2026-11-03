@@ -3,7 +3,6 @@ package com.example.demo.service.pand;
 import com.example.demo.models.*;
 import com.example.demo.repository.*;
 import com.example.demo.service.ChangeHistoryLog;
-import com.example.demo.service.workOrder.PandsToJobOrderService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,10 +25,10 @@ public class PandHistoryService {
     PandHistoryRepository pandHistoryRepository;
 
     @Autowired
-    PandsToJobOrderRepository pandsToJobOrderRepository;
+    BandsToJobOrderRepository bandsToJobOrderRepository;
 
     @Autowired
-    PandsRepository pandsRepository;
+    BandsRepository bandsRepository;
 
     @Autowired
     private ChangeHistoryLog changeHistoryLog;
@@ -42,7 +41,7 @@ public class PandHistoryService {
 
     public ResponseEntity<PandHistory> addNewPandHistory(PandHistory pandHistory, HttpServletRequest request) {
         try {
-            Optional<Pand> pand = pandsRepository.findById(pandHistory.getPandId());
+            Optional<Band> pand = bandsRepository.findById(pandHistory.getPandId());
             pand.get().setRestQuantity(pand.get().getRestQuantity() + pandHistory.getAdditionalQuantity());
             pand.get().setMockQuantity(pand.get().getMockQuantity() + pandHistory.getAdditionalQuantity());
             double mainQuantity = 0.0;
@@ -54,22 +53,22 @@ public class PandHistoryService {
             mainQuantity = Double.parseDouble(df.format(pand.get().getTotalQuantity() + pandHistory.getAdditionalQuantity()));
             pand.get().setTotalQuantity(mainQuantity);
             pandHistory.setAdditionalQuantityDate(formattedDate);
-            pandHistory.setPandCode(pand.get().getPandCode());
+            pandHistory.setPandCode(pand.get().getBandCode());
             pandHistory.setTotalAfterAddition(mainQuantity);
             pandHistory.setPandId(pand.get().getId());
             pandHistory.setAdditionalBy(changeHistoryLog.getUser(request));
-            List<PandsToJobOrder> pandsToJobOrders = pandsToJobOrderRepository.findByPandCodeAndProjectCode(pand.get().getPandCode(), pand.get().getProjectCode());
+            List<BandsToJobOrder> bandsToJobOrders = bandsToJobOrderRepository.findByBandCodeAndProjectCode(pand.get().getBandCode(), pand.get().getProjectCode());
             double total = 0.0;
 
-            for (PandsToJobOrder pandsToJobOrder : pandsToJobOrders) {
-                total += Double.parseDouble(pandsToJobOrder.getMainTotal());
-                pandsToJobOrder.setQuantityInPand(mainQuantity - total);
-                pandsToJobOrderRepository.save(pandsToJobOrder);
+            for (BandsToJobOrder bandsToJobOrder : bandsToJobOrders) {
+                total += bandsToJobOrder.getMainTotal();
+                bandsToJobOrder.setQuantityInBand(mainQuantity - total);
+                bandsToJobOrderRepository.save(bandsToJobOrder);
             }
             String formattedNumber = df.format(mainQuantity - total);
             pand.get().setRestQuantity(Double.parseDouble(formattedNumber));
             pand.get().setTotalPrice(String.valueOf(mainQuantity*pand.get().getPrice()));
-            pandsRepository.save(pand.get());
+            bandsRepository.save(pand.get());
             return new ResponseEntity<>(pandHistoryRepository.save(pandHistory), HttpStatus.OK);
         }catch (Exception e){
             logger.error("Error while processing return JobOrder",e);
@@ -80,7 +79,7 @@ public class PandHistoryService {
     public ResponseEntity<PandHistory> updatePandHistory(Long id, PandHistory updatedPandHistory) {
         try {
             Optional<PandHistory> pandHistory = pandHistoryRepository.findById(id);
-            Optional<Pand> pand = pandsRepository.findById(pandHistory.get().getPandId());
+            Optional<Band> pand = bandsRepository.findById(pandHistory.get().getPandId());
             double mainQuantity = 0.0;
             DecimalFormat df = new DecimalFormat("#.###");
 
@@ -102,7 +101,7 @@ public class PandHistoryService {
                 }
                 pand.get().setTotalPrice(String.valueOf(mainQuantity * pand.get().getPrice()));
 
-                pandsRepository.save(pand.get());
+                bandsRepository.save(pand.get());
                 LocalDateTime myDateObj = LocalDateTime.now();
                 DateTimeFormatter myFormatObj = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
                 String formattedDate = myDateObj.format(myFormatObj);
@@ -111,13 +110,13 @@ public class PandHistoryService {
                 pandHistory.get().setAdditionalQuantity(updatedPandHistory.getAdditionalQuantity());
                 pandHistory.get().setAdditionalReason(updatedPandHistory.getAdditionalReason());
                 pandHistory.get().setTotalAfterAddition(pand.get().getTotalQuantity());
-                List<PandsToJobOrder> pandsToJobOrders = pandsToJobOrderRepository.findByPandCodeAndProjectCode(pand.get().getPandCode(), pand.get().getProjectCode());
+                List<BandsToJobOrder> bandsToJobOrders = bandsToJobOrderRepository.findByBandCodeAndProjectCode(pand.get().getBandCode(), pand.get().getProjectCode());
                 double total = 0.0;
 
-                for (int i = 0; i < pandsToJobOrders.size(); i++) {
-                    total += Double.parseDouble(pandsToJobOrders.get(i).getMainTotal());
-                    pandsToJobOrders.get(i).setQuantityInPand(mainQuantity - total);
-                    pandsToJobOrderRepository.save(pandsToJobOrders.get(i));
+                for (int i = 0; i < bandsToJobOrders.size(); i++) {
+                    total += bandsToJobOrders.get(i).getMainTotal();
+                    bandsToJobOrders.get(i).setQuantityInBand(mainQuantity - total);
+                    bandsToJobOrderRepository.save(bandsToJobOrders.get(i));
                 }
                 pandHistoryRepository.save(pandHistory.get());
             }
@@ -132,11 +131,11 @@ public class PandHistoryService {
         try {
             Optional<PandHistory> pandHistory = pandHistoryRepository.findById(id);
 
-            Optional<Pand> pand = pandsRepository.findById(pandHistory.get().getPandId());
+            Optional<Band> pand = bandsRepository.findById(pandHistory.get().getPandId());
             pand.get().setRestQuantity(pand.get().getRestQuantity() - pandHistory.get().getAdditionalQuantity());
             pand.get().setMockQuantity(pand.get().getRestQuantity() - pandHistory.get().getAdditionalQuantity());
             pand.get().setTotalQuantity(pand.get().getTotalQuantity() - pandHistory.get().getAdditionalQuantity());
-            pandsRepository.save(pand.get());
+            bandsRepository.save(pand.get());
 
             pandHistoryRepository.delete(pandHistory.get());
             return new ResponseEntity<>(pandHistory.get(), HttpStatus.OK);

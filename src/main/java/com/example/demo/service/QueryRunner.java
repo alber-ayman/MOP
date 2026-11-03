@@ -17,15 +17,15 @@ public class QueryRunner implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        String sql = "SET global sql_mode = (SELECT REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', ''))";
-        String sql2 = "ALTER table change_history MODIFY message_request LONGTEXT";
-        String sql3 = "ALTER table change_history MODIFY message_response LONGTEXT";
-
-        // Use update() for statements that do not return a result set
-        jdbcTemplate.update(sql);
-        jdbcTemplate.update(sql2);
-        jdbcTemplate.update(sql3);
-
-        System.out.println("SQL mode updated successfully!");
+//        String sql = "SET global sql_mode = (SELECT REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', ''))";
+//        String sql2 = "ALTER table change_history MODIFY message_request LONGTEXT";
+//        String sql3 = "ALTER table change_history MODIFY message_response LONGTEXT";
+//
+//        // Use update() for statements that do not return a result set
+//        jdbcTemplate.update(sql);
+//        jdbcTemplate.update(sql2);
+//        jdbcTemplate.update(sql3);
+//
+//        System.out.println("SQL mode updated successfully!");
     }
 }

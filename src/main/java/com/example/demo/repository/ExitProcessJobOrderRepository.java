@@ -51,13 +51,13 @@ public interface ExitProcessJobOrderRepository
      */
 
     @Query("""
-            SELECT DISTINCT e.pandCode
+            SELECT DISTINCT e.bandCode
             FROM ExitProcessJobOrder e
             WHERE e.projectCode = :projectCode
             AND e.jobOrderId = :jobOrderId
-            ORDER BY e.pandCode
+            ORDER BY e.bandCode
             """)
-    List<String> findDistinctPandCodesByProjectCodeAndJobOrderId(
+    List<String> findDistinctBandCodesByProjectCodeAndJobOrderId(
             @Param("projectCode") String projectCode,
             @Param("jobOrderId") String jobOrderId
     );
@@ -73,11 +73,11 @@ public interface ExitProcessJobOrderRepository
             FROM ExitProcessJobOrder e
             WHERE e.projectCode = :projectCode
             AND e.jobOrderId = :jobOrderId
-            AND e.pandCode = :pandCode
+            AND e.bandCode = :bandCode
             """)
     Double sumTotalForBill(
             @Param("projectCode") String projectCode,
             @Param("jobOrderId") String jobOrderId,
-            @Param("pandCode") String pandCode
+            @Param("bandCode") String bandCode
     );
 }

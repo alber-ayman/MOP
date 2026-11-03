@@ -80,7 +80,7 @@ public class ExitJobOrderController {
             @PathVariable("serial") String serial,
             @RequestBody JobOrderParent jobOrderParent) throws SQLException {
         try {
-            return exitJobOrderService.saveChildPand(jobOrderParent,serial);
+            return exitJobOrderService.saveChildBand(jobOrderParent,serial);
         } catch (Exception e) {
             return new ResponseEntity<>(jobOrderParent, HttpStatus.BAD_REQUEST);
         }

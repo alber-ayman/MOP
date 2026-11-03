@@ -43,8 +43,9 @@ public class DiscriptionService {
         return new ResponseEntity<>(discription,HttpStatus.OK);
     }
 
-    public void deleteDiscription(Long id) {
+    public ResponseEntity<?> deleteDiscription(Long id) {
         discriptionRepository.deleteById(id);
+        return new ResponseEntity<>("Deleted Successfully", HttpStatus.OK);
     }
 
 }

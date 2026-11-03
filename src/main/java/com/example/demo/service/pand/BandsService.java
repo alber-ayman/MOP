@@ -3,13 +3,15 @@ package com.example.demo.service.pand;
 import com.aspose.cells.*;
 import com.aspose.cells.Color;
 import com.aspose.cells.Picture;
+import com.example.demo.DTO.BandRequestDto;
 import com.example.demo.models.*;
 import com.example.demo.payload.CheckLimitResponse;
 import com.example.demo.repository.*;
 
 import com.example.demo.service.ChangeHistoryLog;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.InputStreamResource;
@@ -17,6 +19,7 @@ import org.springframework.data.rest.webmvc.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -30,13 +33,14 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Service
-@Transactional
-public class PandsService {
+@RequiredArgsConstructor
+@Slf4j
+public class BandsService {
 
     @Autowired
-    PandsRepository pandsRepository;
+    BandsRepository bandsRepository;
     @Autowired
-    PandsToJobOrderRepository pandsToJobOrderRepository;
+    BandsToJobOrderRepository bandsToJobOrderRepository;
 
     @Autowired
     ProjectProfileRepository projectProfileRepository;
@@ -47,77 +51,95 @@ public class PandsService {
     @Autowired
     private ChangeHistoryLog changeHistoryLog;
 
-    public ResponseEntity<List<Pand>> getAllPands() {
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<Band>> getAllBands() {
         try {
-            List<Pand> pands = pandsRepository.findAll();
+            List<Band> bands = bandsRepository.findAll();
 
-            if (pands.isEmpty()) {
+            if (bands.isEmpty()) {
                 return new ResponseEntity<>(HttpStatus.NO_CONTENT);
             }
-            return new ResponseEntity<>(pands, HttpStatus.OK);
+            return new ResponseEntity<>(bands, HttpStatus.OK);
         } catch (Exception e) {
-            e.printStackTrace();
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
-    public Pand getPandByPandCode(String pandCode, Long projectId) {
+    @Transactional(readOnly = true)
+    public Band getBandByBandCode(String bandCode, Long projectId) {
 
-        return pandsRepository.findByPandCodeAndProjectProfileId(pandCode, projectId);
+        Optional<ProjectProfile> profile = projectProfileRepository.findById(projectId);
+
+        return bandsRepository.findByBandCodeAndProjectProfile(bandCode, profile.get());
     }
 
-    public Optional<Pand> getPandById(Long id) {
+    @Transactional(readOnly = true)
+    public Optional<Band> getBandById(Long id) {
 
 //        String fileurl = storageService.getFileByPandId(id);
 //        pands.get().setFileDB(fileurl);
 
-        return pandsRepository.findById(id);
+        return bandsRepository.findById(id);
     }
 
-    public List<Pand> getPandByProjectId(Long id) {
+    @Transactional(readOnly = true)
+    public List<Band> getBandByProjectId(Long id) {
 
-        return pandsRepository.findByProjectProfileId(id);
+        ProjectProfile projectProfile = projectProfileRepository.getById(id);
+
+        return bandsRepository.findByProjectProfile(projectProfile);
     }
 
-    public ResponseEntity<Pand> addNewPand(
-            Pand pand, HttpServletRequest request) {
+    @Transactional
+    public ResponseEntity<BandRequestDto> addNewPand(
+            BandRequestDto bandRequest, HttpServletRequest request) {
         try {
 
-            ProjectProfile projectProfile = projectProfileRepository.getById(pand.getProjectProfileId());
+            ProjectProfile projectProfile = projectProfileRepository.getById(bandRequest.getProjectProfileId());
 
-            pand.setProjectProfileId(projectProfile.getId());
-            pand.setProjectCode(projectProfile.getProjectCode());
-            pand.setProjectName(projectProfile.getProjectName());
-            pand.setRestQuantity(pand.getMainQuantity()); // restQuantity
-            pand.setTotalQuantity(pand.getMainQuantity());
-            pand.setMockQuantity(pand.getMainQuantity());
-            pand.setTotalPrice(String.valueOf(pand.getMainQuantity() * pand.getPrice()));
-            String pandCode = pand.getPandCode();
+            Band band = new Band();
+            band.setProjectProfile(projectProfile);
+            band.setProjectCode(projectProfile.getProjectCode());
+            band.setProjectName(projectProfile.getProjectName());
+            band.setMainQuantity(bandRequest.getMainQuantity());
+            band.setRestQuantity(bandRequest.getMainQuantity()); // restQuantity
+            band.setTotalQuantity(bandRequest.getMainQuantity());
+            band.setMockQuantity(bandRequest.getMainQuantity());
+            band.setTotalPrice(String.valueOf(bandRequest.getMainQuantity() * bandRequest.getPrice()));
+            band.setDescription(bandRequest.getDescription());
+            band.setFinishType(bandRequest.getFinishType());
+            band.setThickness(bandRequest.getThickness());
+            band.setUnit(bandRequest.getUnit());
+            band.setPrice(bandRequest.getPrice());
+            band.setRawUsed(bandRequest.getRawUsed());
+            band.setRawType(bandRequest.getRawType());
+            String pandCode = bandRequest.getBandCode();
 
             if (pandCode.contains("/")) {
                 pandCode = pandCode.replace("/", "-");
-                pand.setPandCode(pandCode);
+                band.setBandCode(pandCode);
             }
 
-            pand.setPandCode(pandCode.trim());
-            pand.setEngineerName(projectProfile.getEngineerName());
+            band.setBandCode(pandCode.trim());
+            band.setEngineerName(projectProfile.getEngineerName());
 //            pand.setAdditionalQuantity(0);
 
-            changeHistoryLog.saveChange(pandCode, pand.toString(), pand.toString(), "save", request);
+            changeHistoryLog.saveChange(pandCode, bandRequest.toString(), band.toString(), "save", request);
 
-            pandsRepository.save(pand);
+            bandsRepository.save(band);
 
-            return new ResponseEntity<>(pand, HttpStatus.OK);
+            return new ResponseEntity<>(bandRequest, HttpStatus.OK);
         } catch (Exception e) {
-            e.printStackTrace();
-            return new ResponseEntity<>(pand, HttpStatus.BAD_REQUEST);
+            log.error(e.getMessage());
+            return new ResponseEntity<>(bandRequest, HttpStatus.BAD_REQUEST);
         }
     }
 
-    public ResponseEntity<Pand> updatePand(Long id, Pand updatedPand, HttpServletRequest request) throws ResourceNotFoundException, SQLException {
+    @Transactional
+    public ResponseEntity<BandRequestDto> updatePand(Long id, BandRequestDto updatedBand, HttpServletRequest request) throws ResourceNotFoundException, SQLException {
         try {
-            Optional<Pand> pand = getPandById(id);
-            String requestMessage = pand.toString();
+            Optional<Band> band = getBandById(id);
+            String requestMessage = band.toString();
 
             DecimalFormat df = new DecimalFormat("#.###");
 
@@ -126,75 +148,47 @@ public class PandsService {
             DateTimeFormatter myFormatObj = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
             String formattedDate = myDateObj.format(myFormatObj);
 
-//            String height;
-//            String width;
-//            if (updatedPand.getHeight() == null) {
-//                height = "1";
-//            } else {
-//                height = updatedPand.getHeight();
-//            }
-//
-//            if (updatedPand.getWidth() == null) {
-//                width = "1";
-//            } else {
-//                width = updatedPand.getWidth();
-//            }
+            ProjectProfile projectProfile = projectProfileRepository.getById(updatedBand.getProjectProfileId());
 
-            if(pand.isEmpty()){
-                throw new ResourceNotFoundException("Pand not found");
+            if (band.isEmpty()) {
+                throw new ResourceNotFoundException("Band not found");
             }
 
-            pand.get().setUpdatedDate(formattedDate);
-            pand.get().setUnit(updatedPand.getUnit());
+            band.get().setUpdatedDate(formattedDate);
+            band.get().setUnit(updatedBand.getUnit());
 
-            pand.get().setDescription(updatedPand.getDescription());
-            pand.get().setAdditionalDescription(updatedPand.getAdditionalDescription());
-            pand.get().setProjectProfileId(updatedPand.getProjectProfileId());
-            pand.get().setRawType(updatedPand.getRawType());
-            pand.get().setRawUsed(updatedPand.getRawUsed());
-            pand.get().setFinishType(updatedPand.getFinishType());
-            pand.get().setThickness(updatedPand.getThickness());
-//            pand.get().setHeight(height);
-//            pand.get().setWidth(width);
-            pand.get().setRepetition(updatedPand.getRepetition());
-            pand.get().setPrice(updatedPand.getPrice());
+            band.get().setDescription(updatedBand.getDescription());
+            band.get().setProjectProfile(projectProfile);
+            band.get().setRawType(updatedBand.getRawType());
+            band.get().setRawUsed(updatedBand.getRawUsed());
+            band.get().setFinishType(updatedBand.getFinishType());
+            band.get().setThickness(updatedBand.getThickness());
+            band.get().setPrice(updatedBand.getPrice());
 
-//            double total;
-//
-//            if (updatedPand.getUnit().equals("Square Meter")) {
-//                total = (Double.valueOf(height) * Double.valueOf(width) * Double.valueOf(updatedPand.getMainQuantity())) / 10000;
-//            } else if (updatedPand.getUnit().equals("Longitudinal meter")) {
-//                total = (Double.valueOf(height) * Double.valueOf(updatedPand.getMainQuantity())) / 100;
-//            } else {
-//                total = Double.valueOf(updatedPand.getMainQuantity());
-//            }
-//
-//            String formattedNumber = df.format(total);
-//            pand.ifPresent(oldPand -> pand.get().setTotal(Double.valueOf(formattedNumber)));
 
-            String pandCode = updatedPand.getPandCode();
+            String pandCode = updatedBand.getBandCode();
 
             if (pandCode.contains("/")) {
                 pandCode = pandCode.replace("/", "-");
-                pand.get().setPandCode(pandCode);
+                band.get().setBandCode(pandCode);
             }
 
-            changeHistoryLog.saveChange(pandCode, requestMessage, pand.toString(), "update", request);
+            changeHistoryLog.saveChange(pandCode, requestMessage, band.toString(), "update", request);
 
-            List<PandsToJobOrder> pandsToJobOrders = pandsToJobOrderRepository.findByProjectProfileIdAndPandCode(pand.get().getProjectProfileId(), pand.get().getPandCode());
-            for (PandsToJobOrder pandsToJobOrder : pandsToJobOrders) {
-                pandsToJobOrder.setPandCode(updatedPand.getPandCode());
-                pandsToJobOrder.setRawType(pand.get().getRawType());
-                pandsToJobOrder.setRawUsed(pand.get().getRawUsed());
-                pandsToJobOrder.setFinishType(pand.get().getFinishType());
-                pandsToJobOrder.setThickness(pand.get().getThickness());
-                pandsToJobOrderRepository.save(pandsToJobOrder);
+            List<BandsToJobOrder> bandsToJobOrders = bandsToJobOrderRepository.findByProjectProfileIdAndBandCode(band.get().getProjectProfile().getId(), band.get().getBandCode());
+            for (BandsToJobOrder bandsToJobOrder : bandsToJobOrders) {
+                bandsToJobOrder.setBandCode(updatedBand.getBandCode());
+                bandsToJobOrder.setRawType(band.get().getRawType());
+                bandsToJobOrder.setRawUsed(band.get().getRawUsed());
+                bandsToJobOrder.setFinishType(band.get().getFinishType());
+                bandsToJobOrder.setThickness(band.get().getThickness());
+                bandsToJobOrderRepository.save(bandsToJobOrder);
             }
 
-            pand.get().setPandCode(updatedPand.getPandCode());
-            pand.get().setTotalPrice(df.format(updatedPand.getMainQuantity() * updatedPand.getPrice()));
-            pandsRepository.save(pand.get());
-            return new ResponseEntity<>(pand.get(), HttpStatus.OK);
+            band.get().setBandCode(updatedBand.getBandCode());
+            band.get().setTotalPrice(df.format(updatedBand.getMainQuantity() * updatedBand.getPrice()));
+            bandsRepository.save(band.get());
+            return new ResponseEntity<>(updatedBand, HttpStatus.OK);
         } catch (Exception e) {
             e.printStackTrace();
             return new ResponseEntity<>(null, HttpStatus.BAD_REQUEST);
@@ -202,15 +196,15 @@ public class PandsService {
     }
 
     public void deletePand(Long id) {
-        pandsRepository.deleteById(id);
+        bandsRepository.deleteById(id);
     }
 
     public CheckLimitResponse checkLimit() {
-        List<Pand> pands = pandsRepository.findAll();
+        List<Band> bands = bandsRepository.findAll();
         CheckLimitResponse checkLimitResponse = new CheckLimitResponse();
-        for (Pand pand : pands) {
-            if (pand.getRestQuantity() < 0) {
-                checkLimitResponse.setMessage("تم تخطى الكمية المحدوده للبند رقم " + pand.getPandCode() + " للمشروع  " + pand.getProjectName());
+        for (Band band : bands) {
+            if (band.getRestQuantity() < 0) {
+                checkLimitResponse.setMessage("تم تخطى الكمية المحدوده للبند رقم " + band.getBandCode() + " للمشروع  " + band.getProjectName());
                 checkLimitResponse.setFlag(1);
                 return checkLimitResponse;
             }
@@ -260,18 +254,20 @@ public class PandsService {
             discriptionDataStyle.setVerticalAlignment(TextAlignmentType.CENTER);
             discriptionDataStyle.getFont().setSize(11);
 
-            Pand pand = pandsRepository.findByPandCodeAndProjectProfileId(id, projectId);
+            Optional<ProjectProfile> profile = projectProfileRepository.findById(projectId);
+
+            Band band = bandsRepository.findByBandCodeAndProjectProfile(id, profile.get());
 
             sheet.getCells().get("A1").putValue("Project Name");
             sheet.getCells().get("A1").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("B1").putValue(pand.getProjectName());
+            sheet.getCells().get("B1").putValue(band.getProjectName());
             sheet.getCells().get("B1").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("A3").putValue("Project Code");
             sheet.getCells().get("A3").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("B3").putValue(pand.getProjectCode());
+            sheet.getCells().get("B3").putValue(band.getProjectCode());
             sheet.getCells().get("B3").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("A5").putValue("Print Date");
@@ -283,25 +279,25 @@ public class PandsService {
             sheet.getCells().get("C1").putValue("Pand Code");
             sheet.getCells().get("C1").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("D1").putValue(pand.getPandCode());
+            sheet.getCells().get("D1").putValue(band.getBandCode());
             sheet.getCells().get("D1").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("C3").putValue("Unit");
             sheet.getCells().get("C3").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("D3").putValue(pand.getUnit());
+            sheet.getCells().get("D3").putValue(band.getUnit());
             sheet.getCells().get("D3").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("E1").putValue("Quantity");
             sheet.getCells().get("E1").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("F1").putValue(pand.getMainQuantity());
+            sheet.getCells().get("F1").putValue(band.getMainQuantity());
             sheet.getCells().get("F1").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("E3").putValue("Remaining Quantity In Pand");
             sheet.getCells().get("E3").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("F3").putValue(pand.getRestQuantity());
+            sheet.getCells().get("F3").putValue(band.getRestQuantity());
             sheet.getCells().get("F3").setStyle(discriptionDataStyle);
 
             Style shadowStyle = workbook.createStyle();
@@ -316,7 +312,7 @@ public class PandsService {
             sheet.getCells().get("B7").putValue("Job Order Quantity");
             sheet.getCells().get("B7").setStyle(tableHeaderStyle);
 
-            sheet.getCells().get("C7").putValue("Permited Quantity");
+            sheet.getCells().get("C7").putValue("Permitted Quantity");
             sheet.getCells().get("C7").setStyle(tableHeaderStyle);
 
             sheet.getCells().get("D7").putValue("Remaining Quantity");
@@ -336,9 +332,9 @@ public class PandsService {
             logo.setWidthScale(40); // Scale the image to fit width
             logo.setHeightScale(40);
 
-            if(pand.getImage() != null) {
+            if (band.getImage() != null) {
 
-                byte[] imageBytes = pand.getImage();
+                byte[] imageBytes = band.getImage();
 
                 ByteArrayInputStream imageStream = new ByteArrayInputStream(imageBytes);
 
@@ -353,10 +349,10 @@ public class PandsService {
             int rowIdx = 9;
 
 
-            List<String> pandsToJobOrders = pandsToJobOrderRepository.findPandDetails(projectId, id);
+            List<String> bandsToJobOrders = bandsToJobOrderRepository.findBandDetails(projectId, id);
             Double totalQuantityInJobOrders = 0.0;
             Double totalQuantityInExitJobOrders = 0.0;
-            for (String entry : pandsToJobOrders) {
+            for (String entry : bandsToJobOrders) {
 
                 sheet.getCells().get("A" + rowIdx).putValue(entry);  // رقم امر شغل
                 if (rowIdx % 2 != 0) {
@@ -365,7 +361,7 @@ public class PandsService {
                     sheet.getCells().get("A" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                Double totalSumInJobOrders = pandsToJobOrderRepository.sumMainTotalByPandCodeAndJobOrder(projectId, id, entry);
+                Double totalSumInJobOrders = bandsToJobOrderRepository.sumMainTotalByBandCodeAndJobOrder(projectId, id, entry);
 
                 if (totalSumInJobOrders == null) {
                     totalSumInJobOrders = 0.0;
@@ -380,7 +376,7 @@ public class PandsService {
                     sheet.getCells().get("B" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                Double totalExit = exitJobOrderRepository.sumTotalByJobOrderAndPand(pand.getProjectCode(), id, entry);
+                Double totalExit = exitJobOrderRepository.sumTotalByJobOrderAndBand(band.getProjectCode(), id, entry);
 
                 if (totalExit == null) {
                     totalExit = 0.0;
@@ -506,25 +502,25 @@ public class PandsService {
                     new SimpleDateFormat("hh:mm:ss a");
 
             DateFormat formatter1 = new SimpleDateFormat("dd.MM.yy");
-
-            List<Pand> pands = pandsRepository.findByProjectProfileId(id);
+            Optional<ProjectProfile> projectProfile = projectProfileRepository.findById(id);
+            List<Band> bands = bandsRepository.findByProjectProfile(projectProfile.get());
 
             sheet.getCells().get("A1").putValue("Project Name");
             sheet.getCells().get("A1").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("B1").putValue(pands.getFirst().getProjectName());
+            sheet.getCells().get("B1").putValue(bands.getFirst().getProjectName());
             sheet.getCells().get("B1").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("A3").putValue("Project Code");
             sheet.getCells().get("A3").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("B3").putValue(pands.getFirst().getProjectCode());
+            sheet.getCells().get("B3").putValue(bands.getFirst().getProjectCode());
             sheet.getCells().get("B3").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("D1").putValue("Engineer Name");
             sheet.getCells().get("D1").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("E1").putValue(pands.getFirst().getEngineerName());
+            sheet.getCells().get("E1").putValue(bands.getFirst().getEngineerName());
             sheet.getCells().get("E1").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("D3").putValue("Print Date");
@@ -592,65 +588,65 @@ public class PandsService {
             int rowIdx = 7;
             double accomulatiedTotalOrdered = 0;
             double accomulatiedTotalDelivered = 0;
-            for (Pand pand : pands) {
+            for (Band band : bands) {
 
-                sheet.getCells().get("A" + rowIdx).putValue(pand.getPandCode());
+                sheet.getCells().get("A" + rowIdx).putValue(band.getBandCode());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("A" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("A" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("B" + rowIdx).putValue(pand.getDescription());
+                sheet.getCells().get("B" + rowIdx).putValue(band.getDescription());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("B" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("B" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("C" + rowIdx).putValue(pand.getRawType());
+                sheet.getCells().get("C" + rowIdx).putValue(band.getRawType());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("C" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("C" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("D" + rowIdx).putValue(pand.getThickness());
+                sheet.getCells().get("D" + rowIdx).putValue(band.getThickness());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("D" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("D" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("E" + rowIdx).putValue(pand.getFinishType());
+                sheet.getCells().get("E" + rowIdx).putValue(band.getFinishType());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("E" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("E" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("F" + rowIdx).putValue(pand.getRawUsed());
+                sheet.getCells().get("F" + rowIdx).putValue(band.getRawUsed());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("F" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("F" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("G" + rowIdx).putValue(pand.getPrice());
+                sheet.getCells().get("G" + rowIdx).putValue(band.getPrice());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("G" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("G" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("H" + rowIdx).putValue(pand.getMainQuantity());
+                sheet.getCells().get("H" + rowIdx).putValue(band.getMainQuantity());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("H" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("H" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("I" + rowIdx).putValue(pand.getUnit());
+                sheet.getCells().get("I" + rowIdx).putValue(band.getUnit());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("I" + rowIdx).setStyle(shadowStyle);
                 } else {
@@ -671,14 +667,14 @@ public class PandsService {
 //                    sheet.getCells().get("K" + rowIdx).setStyle(discriptionDataStyle);
 //                }
 
-                sheet.getCells().get("J" + rowIdx).putValue(pand.getRestQuantity());
+                sheet.getCells().get("J" + rowIdx).putValue(band.getRestQuantity());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("J" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("J" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                double totalOrdered = pandsToJobOrderRepository.sumMainTotalByPandCode(pand.getProjectProfileId(), pand.getPandCode());
+                double totalOrdered = bandsToJobOrderRepository.sumMainTotalByBandCode(band.getProjectProfile().getId(), band.getBandCode());
                 accomulatiedTotalOrdered += totalOrdered;
                 sheet.getCells().get("K" + rowIdx).putValue(totalOrdered);
                 if (rowIdx % 2 != 0) {
@@ -686,7 +682,7 @@ public class PandsService {
                 } else {
                     sheet.getCells().get("K" + rowIdx).setStyle(discriptionDataStyle);
                 }
-                double totalDelivered = exitJobOrderRepository.sumTotalByPandCode(pand.getProjectCode(), pand.getPandCode());
+                double totalDelivered = exitJobOrderRepository.sumTotalByBandCode(band.getProjectCode(), band.getBandCode());
 
                 accomulatiedTotalDelivered += totalDelivered;
                 sheet.getCells().get("L" + rowIdx).putValue(totalDelivered);
@@ -734,7 +730,7 @@ public class PandsService {
         }
     }
 
-    public InputStreamResource getPandImage(Long id, Long projectId) {
+    public InputStreamResource getBandImage(Long id, Long projectId) {
         try {
             com.aspose.cells.Workbook workbook = new com.aspose.cells.Workbook();
             WorksheetCollection worksheets = workbook.getWorksheets();
@@ -777,18 +773,18 @@ public class PandsService {
             discriptionDataStyle.setVerticalAlignment(TextAlignmentType.CENTER);
             discriptionDataStyle.getFont().setSize(11);
 
-            Pand pand = pandsRepository.findByIdAndProjectProfileId(id, projectId);
+            Band band = bandsRepository.findByIdAndProjectProfile(id, projectId);
 
             sheet.getCells().get("A1").putValue("Project Name");
             sheet.getCells().get("A1").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("B1").putValue(pand.getProjectName());
+            sheet.getCells().get("B1").putValue(band.getProjectName());
             sheet.getCells().get("B1").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("A3").putValue("Project Code");
             sheet.getCells().get("A3").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("B3").putValue(pand.getProjectCode());
+            sheet.getCells().get("B3").putValue(band.getProjectCode());
             sheet.getCells().get("B3").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("A5").putValue("Print Date");
@@ -800,25 +796,25 @@ public class PandsService {
             sheet.getCells().get("C1").putValue("Pand Code");
             sheet.getCells().get("C1").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("D1").putValue(pand.getPandCode());
+            sheet.getCells().get("D1").putValue(band.getBandCode());
             sheet.getCells().get("D1").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("C3").putValue("Unit");
             sheet.getCells().get("C3").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("D3").putValue(pand.getUnit());
+            sheet.getCells().get("D3").putValue(band.getUnit());
             sheet.getCells().get("D3").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("E1").putValue("Pand Main Quantity");
             sheet.getCells().get("E1").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("F1").putValue(pand.getMainQuantity());
+            sheet.getCells().get("F1").putValue(band.getMainQuantity());
             sheet.getCells().get("F1").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("E3").putValue("Remaining Quantity In Pand");
             sheet.getCells().get("E3").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("F3").putValue(pand.getRestQuantity());
+            sheet.getCells().get("F3").putValue(band.getRestQuantity());
             sheet.getCells().get("F3").setStyle(discriptionDataStyle);
 
             Style shadowStyle = workbook.createStyle();
@@ -853,7 +849,7 @@ public class PandsService {
             picture.setHeightScale(40);
 
 
-            byte[] imageBytes = pand.getImage();
+            byte[] imageBytes = band.getImage();
 
             int pictureIndex2 = sheet.getPictures().add(7, 5, new ByteArrayInputStream(imageBytes));
             Picture picture2 = sheet.getPictures().get(pictureIndex2);
@@ -866,7 +862,7 @@ public class PandsService {
             int rowIdx = 9;
 
 
-            sheet.getCells().get("A" + rowIdx).putValue(pand.getRawType());  // رقم امر شغل
+            sheet.getCells().get("A" + rowIdx).putValue(band.getRawType());  // رقم امر شغل
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("A" + rowIdx).setStyle(shadowStyle);
             } else {
@@ -874,7 +870,7 @@ public class PandsService {
             }
 
 
-            sheet.getCells().get("B" + rowIdx).putValue(pand.getThickness()); // الكميه لكل امر شغل
+            sheet.getCells().get("B" + rowIdx).putValue(band.getThickness()); // الكميه لكل امر شغل
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("B" + rowIdx).setStyle(shadowStyle);
             } else {
@@ -882,9 +878,9 @@ public class PandsService {
             }
 
 
-            if (pand.getImageDescription().length() > 30) {
+            if (band.getImageDescription().length() > 30) {
                 int rowIndex = rowIdx;
-                String input = pand.getImageDescription();
+                String input = band.getImageDescription();
                 int partLength = 30;
                 for (int d = 0; d < input.length(); d += partLength) {
                     int end = Math.min(d + partLength, input.length());
@@ -899,7 +895,7 @@ public class PandsService {
                     rowIndex++;
                 }
             } else {
-                sheet.getCells().get("C" + rowIdx).putValue(pand.getImageDescription());
+                sheet.getCells().get("C" + rowIdx).putValue(band.getImageDescription());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("C" + rowIdx).setStyle(shadowStyle);
                 } else {
@@ -931,10 +927,10 @@ public class PandsService {
     }
 
     public String deletePandImage(Long id) {
-        Optional<Pand> pand = pandsRepository.findById(id);
+        Optional<Band> pand = bandsRepository.findById(id);
         try {
             pand.get().setImage(null);
-            pandsRepository.save(pand.get());
+            bandsRepository.save(pand.get());
             System.out.println("deleted");
             return "Image Deleted Successfully";
         } catch (Exception e) {

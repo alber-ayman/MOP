@@ -69,10 +69,9 @@ public class FinishTypesController {
 
     @DeleteMapping("/delete/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<String> deleteFinishTypes(@PathVariable(value = "id") Long id) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<?> deleteFinishTypes(@PathVariable(value = "id") Long id) throws ResourceNotFoundException, SQLException {
         try {
-            finishTypesService.deleteFinishTypes(id);
-            return new ResponseEntity<>("Deleted Successfully", HttpStatus.OK);
+            return finishTypesService.deleteFinishTypes(id);
 
 
         } catch (Exception e) {

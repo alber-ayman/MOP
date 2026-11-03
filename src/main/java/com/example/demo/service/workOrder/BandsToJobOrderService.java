@@ -1,16 +1,13 @@
 package com.example.demo.service.workOrder;
 
 import com.aspose.cells.*;
-import com.example.demo.DTO.MarbleItemDto;
-import com.example.demo.DTO.MarbleItemRequestDto;
-import com.example.demo.DTO.ThicknessUnitDTO;
+import com.example.demo.DTO.*;
 import com.example.demo.models.*;
 import com.example.demo.payload.CheckLimitResponse;
 import com.example.demo.payload.excel.message.ResponseMessage;
 import com.example.demo.repository.*;
 import com.example.demo.service.ChangeHistoryLog;
-import com.example.demo.service.pand.PandsService;
-import com.github.f4b6a3.uuid.UuidCreator;
+import com.example.demo.service.pand.BandsService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
@@ -27,23 +24,22 @@ import org.springframework.web.context.annotation.RequestScope;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.sql.SQLException;
 import java.text.DateFormat;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
 @Service
-public class PandsToJobOrderService {
+public class BandsToJobOrderService {
 
-    private static final Logger logger = LoggerFactory.getLogger(PandsToJobOrderService.class);
+    private static final Logger logger = LoggerFactory.getLogger(BandsToJobOrderService.class);
     private static final int FLAG_ERROR = 1;
 
     @Autowired
     private ChangeHistoryLog changeHistoryLog;
 
     @Autowired
-    PandsToJobOrderRepository pandsToJobOrderRepository;
+    BandsToJobOrderRepository bandsToJobOrderRepository;
 
     @Autowired
     PreviewJobOrderRepository previewJobOrderRepository;
@@ -52,10 +48,10 @@ public class PandsToJobOrderService {
     ExitJobOrderRepository exitJobOrderRepository;
 
     @Autowired
-    PandsService pandsService;
+    BandsService bandsService;
 
     @Autowired
-    PandsRepository pandsRepository;
+    BandsRepository bandsRepository;
 
     @Autowired
     JobOrderRepository jobOrderRepository;
@@ -71,158 +67,174 @@ public class PandsToJobOrderService {
 
     @RequestScope
     @Transactional
-    public PandsToJobOrder saveChildPand(PandsToJobOrder pandsToJobOrder, int flag, HttpServletRequest request) {
+    public BandsToJobOrder saveChildBand(BandToJobOrderRequestDTO bandsToJobOrderDto, int flag, HttpServletRequest request) {
 
+        BandsToJobOrder bandsToJobOrder = new BandsToJobOrder();
         JobOrder isJobOrderExist = null;
         Optional<JobOrder> jobOrder;
-        jobOrder = jobOrderRepository.findById(Long.valueOf(pandsToJobOrder.getJobOrderId()));
+        jobOrder = jobOrderRepository.findById(bandsToJobOrderDto.getJobOrderId());
 
         if(jobOrder.isEmpty()) {
-            pandsToJobOrder.setFlag(1);
-            pandsToJobOrder.setMessage(" Work Order " + pandsToJobOrder.getJobOrderId() + "Not exists");
-            return pandsToJobOrder;
+            bandsToJobOrder.setFlag(1);
+            bandsToJobOrder.setMessage(" Work Order Not exists");
+            return bandsToJobOrder;
         }
 
         if (jobOrder.get().isApproved()) {
-            pandsToJobOrder.setFlag(1);
-            pandsToJobOrder.setMessage(" cannot add/edit on approved work order ");
-            return pandsToJobOrder;
+            bandsToJobOrder.setFlag(1);
+            bandsToJobOrder.setMessage(" cannot add/edit on approved work order ");
+            return bandsToJobOrder;
         }
 
-        Pand pand = pandsService.getPandByPandCode(pandsToJobOrder.getPandCode(), pandsToJobOrder.getProjectProfileId());
+        Long projectId = jobOrder.get().getProjectProfile().getId();
+        Band band = bandsService.getBandByBandCode(bandsToJobOrderDto.getBandCode(), projectId);
 
-        pandsToJobOrder.setFlag(0);
+        bandsToJobOrder.setFlag(0);
 //        Integer number = jobOrderService.getTheMaxNumber();
-        GregorianCalendar gcalendar = new GregorianCalendar();
+        GregorianCalendar calendar = new GregorianCalendar();
 
 
-        ProjectProfile projectProfile = projectProfileRepository.getReferenceById(pandsToJobOrder.getProjectProfileId());
-        Integer number = jobOrderRepository.findMaxNumber(pandsToJobOrder.getProjectProfileId());
+        ProjectProfile projectProfile = projectProfileRepository.getReferenceById(projectId);
+        Integer number = jobOrderRepository.findMaxNumber(projectId);
         if (number == null) {
             number = 1;
         }
         String pendingApproval = "Pending Approval";
         String jobOrderNumber = "";
 
-        if (flag == 0) {
-            jobOrderNumber = number + "/" + gcalendar.get(Calendar.YEAR);
-            isJobOrderExist = jobOrderRepository.getByProjectCodeAndJobOrderNumber(projectProfile.getId(), jobOrderNumber);
+//        if (flag == 0) {
+//            jobOrderNumber = number + "/" + calendar.get(Calendar.YEAR);
+//            isJobOrderExist = jobOrderRepository.getByProjectCodeAndJobOrderNumber(projectProfile.getId(), jobOrderNumber);
+//
+//            if (isJobOrderExist == null) {
+//
+//                isJobOrderExist = new JobOrder();
+//                Date dNow = new Date();
+//                SimpleDateFormat ft =
+//                        new SimpleDateFormat("hh:mm:ss a");
+//
+//                DateFormat formatter1 = new SimpleDateFormat("dd.MM.yy");
+//                isJobOrderExist.setProjectProfile(projectProfile);
+//                isJobOrderExist.setJobOrderDate(formatter1.format(dNow));
+//                isJobOrderExist.setJobOrderTime(ft.format(dNow));
+//                isJobOrderExist.setInstallmentArea(bandsToJobOrderDto.getInstallationArea());
+//                isJobOrderExist.setNumber(number);
+//                isJobOrderExist.setWorkOrderHeader(jobOrderNumber);
+//                isJobOrderExist.setJobOrderNumber(number + "/" + calendar.get(Calendar.YEAR));
+//                if (isJobOrderExist.getBandsToJobOrders() == null) {
+//                    isJobOrderExist.setBandsToJobOrders(new ArrayList<>());
+//                }
+//            } else {
+//                flag = 1;
+//            }
+//        } else {
 
-            pandsToJobOrder.setJobOrderId(jobOrderNumber);
-            pandsToJobOrder.setJobOrderName(pendingApproval);
-            pandsToJobOrder.setProjectName(projectProfile.getProjectName());
-            pandsToJobOrder.setProjectCode(projectProfile.getProjectCode());
-            if (isJobOrderExist == null) {
-
-                isJobOrderExist = new JobOrder();
-                Date dNow = new Date();
-                SimpleDateFormat ft =
-                        new SimpleDateFormat("hh:mm:ss a");
-
-                DateFormat formatter1 = new SimpleDateFormat("dd.MM.yy");
-                isJobOrderExist.setProjectProfileId(pandsToJobOrder.getProjectProfileId());
-                isJobOrderExist.setJobOrderDate(formatter1.format(dNow));
-                isJobOrderExist.setJobOrderTime(ft.format(dNow));
-                isJobOrderExist.setInstallementArea(pandsToJobOrder.getInstallationArea());
-                isJobOrderExist.setNumber(number);
-                isJobOrderExist.setWorkOrderHeader(jobOrderNumber);
-                isJobOrderExist.setJobOrderNumber(number + "/" + gcalendar.get(Calendar.YEAR));
-                if (isJobOrderExist.getPandsToJobOrders() == null) {
-                    isJobOrderExist.setPandsToJobOrders(new ArrayList<>());
-                }
-            } else {
-                flag = 1;
+            List<BandsToJobOrder> bandsToJobOrderList = bandsToJobOrderRepository.findByJobOrder_JobOrderNumber(jobOrder.get().getJobOrderNumber());
+            if (bandsToJobOrderList != null) {
+                bandsToJobOrder.setJobOrder(jobOrder.get());
+                bandsToJobOrder.setJobOrderType(bandsToJobOrderList.getFirst().getJobOrderType());
+                bandsToJobOrder.setEngineerName(bandsToJobOrderList.getFirst().getEngineerName());
+                bandsToJobOrder.setOfficerName(bandsToJobOrderList.getFirst().getOfficerName());
+                bandsToJobOrder.setInstallationArea(bandsToJobOrderList.getFirst().getInstallationArea());
+                bandsToJobOrder.setFloor(bandsToJobOrderList.getFirst().getFloor());
+                bandsToJobOrder.setBlockNumber(bandsToJobOrderList.getFirst().getBlockNumber());
             }
-        } else {
-
-            List<PandsToJobOrder> pandsToJobOrderList = pandsToJobOrderRepository.findByJobOrderId(jobOrder.get().getJobOrderNumber());
-            if (pandsToJobOrderList != null) {
-                pandsToJobOrder.setJobOrderId(pandsToJobOrderList.getFirst().getJobOrderId());
-                pandsToJobOrder.setJobOrderType(pandsToJobOrderList.getFirst().getJobOrderType());
-                pandsToJobOrder.setEngineerName(pandsToJobOrderList.getFirst().getEngineerName());
-                pandsToJobOrder.setOfficerName(pandsToJobOrderList.getFirst().getOfficerName());
-                pandsToJobOrder.setInstallationArea(pandsToJobOrderList.getFirst().getInstallationArea());
-            }
-        }
+//        }
 
         double total;
         DecimalFormat df = new DecimalFormat("#.###");
 
-        if (pandsToJobOrder.getUnit().equals("Square Meter")) {
-            total = (Double.parseDouble(pandsToJobOrder.getHeight()) * Double.parseDouble(pandsToJobOrder.getWidth()) * (pandsToJobOrder.getQuantity() * Double.parseDouble(pandsToJobOrder.getRepetition()))) / 10000;
-        } else if (pandsToJobOrder.getUnit().equals("Longitudinal meter")) {
-            total = (Double.parseDouble(pandsToJobOrder.getHeight()) * (pandsToJobOrder.getQuantity() * Double.parseDouble(pandsToJobOrder.getRepetition()))) / 100;
+        if (bandsToJobOrderDto.getUnit().equals("M2")) {
+            total = (Double.parseDouble(String.valueOf(bandsToJobOrderDto.getHeight())) * Double.parseDouble(String.valueOf(bandsToJobOrderDto.getWidth())) * (bandsToJobOrderDto.getQuantity() * bandsToJobOrderDto.getRepetition())) / 10000;
+        } else if (bandsToJobOrderDto.getUnit().equals("LM")) {
+            total = (Double.parseDouble(String.valueOf(bandsToJobOrderDto.getHeight())) * (bandsToJobOrderDto.getQuantity() * bandsToJobOrderDto.getRepetition())) / 100;
         } else {
-            total = pandsToJobOrder.getQuantity() * Double.parseDouble(pandsToJobOrder.getRepetition());
+            total = bandsToJobOrderDto.getQuantity() * bandsToJobOrderDto.getRepetition();
         }
 
-        if (total > pand.getMockQuantity()) {
-            pandsToJobOrder.setFlag(1);
-            pandsToJobOrder.setMessage(" The Required Quantity exceeding the remaining Quantity in pand " + pand.getPandCode());
-            return pandsToJobOrder;
+        if (total > band.getMockQuantity()) {
+            bandsToJobOrder.setFlag(1);
+            bandsToJobOrder.setMessage(" The Required Quantity exceeding the remaining Quantity in band " + band.getBandCode());
+            return bandsToJobOrder;
         }
 
-        pand.setMockQuantity(pand.getMockQuantity() - total);
-        pandsRepository.save(pand);
+        band.setMockQuantity(band.getMockQuantity() - total);
+        bandsRepository.save(band);
 
         Date dNow = new Date();
         SimpleDateFormat ft =
                 new SimpleDateFormat("hh:mm:ss a");
-        pandsToJobOrder.setJobOrderTime(ft.format(dNow));
+        bandsToJobOrder.setJobOrderTime(ft.format(dNow));
 
-        UUID uuid = UuidCreator.getTimeBased();
+        UUID uuid = UUID.randomUUID();
 
-        pandsToJobOrder.setUniqueId(uuid.toString());
-        pandsToJobOrder.setTotal(df.format(total));
-        pandsToJobOrder.setMainTotal(df.format(total));
-        pandsToJobOrder.setMainQuantity(pandsToJobOrder.getQuantity());
-        pandsToJobOrder.setRawUsed(pand.getRawUsed());
-        pandsToJobOrder.setRawType(pand.getRawType());
-        pandsToJobOrder.setFinishType(pand.getFinishType());
-        pandsToJobOrder.setQuantity(pandsToJobOrder.getQuantity() * Double.parseDouble(pandsToJobOrder.getRepetition()));
-        pandsToJobOrder.setQuantityInPand(Double.parseDouble(df.format(pand.getMockQuantity())));
-        pandsToJobOrder.setProjectName(projectProfile.getProjectName());
-        pandsToJobOrder.setProjectCode(projectProfile.getProjectCode());
+        bandsToJobOrder.setUniqueId(uuid.toString());
+        bandsToJobOrder.setTotal(Double.valueOf(df.format(total)));
+        bandsToJobOrder.setMainTotal(Double.valueOf(df.format(total)));
+        bandsToJobOrder.setMainQuantity(bandsToJobOrderDto.getQuantity());
+        bandsToJobOrder.setRawUsed(band.getRawUsed());
+        bandsToJobOrder.setRawType(band.getRawType());
+        bandsToJobOrder.setFinishType(band.getFinishType());
+        bandsToJobOrder.setQuantity(bandsToJobOrderDto.getQuantity() * bandsToJobOrderDto.getRepetition());
+        bandsToJobOrder.setQuantityInBand(Double.parseDouble(df.format(band.getMockQuantity())));
+        bandsToJobOrder.setProjectName(projectProfile.getProjectName());
+        bandsToJobOrder.setProjectCode(projectProfile.getProjectCode());
+        bandsToJobOrder.setHeight(String.valueOf(bandsToJobOrderDto.getHeight()));
+        bandsToJobOrder.setWidth(String.valueOf(bandsToJobOrderDto.getWidth()));
+        bandsToJobOrder.setUnit(bandsToJobOrderDto.getUnit());
+        bandsToJobOrder.setThickness(String.valueOf(bandsToJobOrderDto.getThickness()));
+        bandsToJobOrder.setRepetition(bandsToJobOrderDto.getRepetition());
+        bandsToJobOrder.setProjectProfileId(projectProfile.getId());
+        bandsToJobOrder.setBandCode(bandsToJobOrderDto.getBandCode());
+        bandsToJobOrder.setDescription(bandsToJobOrderDto.getDescription());
+        bandsToJobOrder.setInstallationArea(bandsToJobOrderDto.getInstallationArea());
+        bandsToJobOrder.setFloor(bandsToJobOrderDto.getFloor());
+        bandsToJobOrder.setBlockNumber(bandsToJobOrderDto.getBlockNumber());
 
-        pandsToJobOrderRepository.save(pandsToJobOrder);
-        changeHistoryLog.saveChange(pandsToJobOrder.getId().toString(), pandsToJobOrder.toString(), pandsToJobOrder.toString(), "save", request);
+//        if (flag == 0) {
+//            isJobOrderExist.getBandsToJobOrders().add(bandsToJobOrder);
+//            isJobOrderExist.setIncNumber(number);
+//            isJobOrderExist.setJobOrderName("Pending Approval");
+//            isJobOrderExist.setProjectName(projectProfile.getProjectName());
+//            isJobOrderExist.setProjectCode(projectProfile.getProjectCode());
+//
+////            isJobOrderExist.setJobOrderNumber(jobOrderNumber);
+//
+//            String username = changeHistoryLog.getUser(request);
+//
+//            isJobOrderExist.setCreatedBy(username);
+//            isJobOrderExist.setYear(calendar.get(Calendar.YEAR));
+//
+//            JobOrder jobOrder1 = jobOrderRepository.save(isJobOrderExist);
+//
+//            bandsToJobOrder.setJobOrder(jobOrder1);
+//            bandsToJobOrder.setJobOrderName(pendingApproval);
+//            bandsToJobOrder.setProjectName(projectProfile.getProjectName());
+//            bandsToJobOrder.setProjectCode(projectProfile.getProjectCode());
+//        }
 
+        bandsToJobOrderRepository.save(bandsToJobOrder);
+        changeHistoryLog.saveChange(bandsToJobOrder.getId().toString(), bandsToJobOrder.toString(), bandsToJobOrder.toString(), "save", request);
 
-        if (flag == 0) {
-            isJobOrderExist.getPandsToJobOrders().add(pandsToJobOrder);
-            isJobOrderExist.setIncNumber(number);
-            isJobOrderExist.setJobOrderName("Pending Approval");
-            isJobOrderExist.setProjectName(projectProfile.getProjectName());
-            isJobOrderExist.setProjectCode(projectProfile.getProjectCode());
-
-//            isJobOrderExist.setJobOrderNumber(jobOrderNumber);
-
-            String username = changeHistoryLog.getUser(request);
-
-            isJobOrderExist.setCreatedBy(username);
-            isJobOrderExist.setYear(gcalendar.get(Calendar.YEAR));
-
-            jobOrderRepository.save(isJobOrderExist);
-        }
-        return pandsToJobOrder;
+        return bandsToJobOrder;
     }
 
     @Transactional
-    public ResponseEntity<PandsToJobOrder> updateJobOrder(Long id, PandsToJobOrder updatedJobOrder, HttpServletRequest request) {
+    public ResponseEntity<BandsToJobOrder> updateJobOrder(Long id, BandsToJobOrder updatedJobOrder, HttpServletRequest request) {
 
-        PandsToJobOrder pandsToJobOrder = pandsToJobOrderRepository.findById(id)
+        BandsToJobOrder bandsToJobOrder = bandsToJobOrderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("WorkOrder Not Found for ID: " + id));
 
-        JobOrder fatherJobOrder = jobOrderService.getJobOrderByNumber(pandsToJobOrder.getJobOrderId());
+        JobOrder fatherJobOrder = jobOrderService.getJobOrderByNumber(bandsToJobOrder.getJobOrder().getJobOrderNumber());
 
         if (fatherJobOrder.isApproved()) {
             return errorResponse(updatedJobOrder, "cannot add/edit on approved work order", HttpStatus.CONFLICT);
         }
 
-        List<ExitJobOrder> exitJobOrders = exitJobOrderRepository.findByJobOrderId(pandsToJobOrder.getJobOrderId());
+        List<ExitJobOrder> exitJobOrders = exitJobOrderRepository.findByJobOrderId(bandsToJobOrder.getJobOrder().getJobOrderNumber());
         if (!exitJobOrders.isEmpty()) {
-            return errorResponse(pandsToJobOrder,
-                    "Not Allowed .... for permit job orders " + pandsToJobOrder.getJobOrderId(),
+            return errorResponse(bandsToJobOrder,
+                    "Not Allowed .... for permit job orders " + bandsToJobOrder.getJobOrder().getJobOrderNumber(),
                     HttpStatus.BAD_REQUEST);
         }
 
@@ -231,9 +243,9 @@ public class PandsToJobOrderService {
         final double width;
         final double repetition;
         try {
-            height = parseRequiredDouble(updatedJobOrder.getHeight(), "height");
-            width = parseRequiredDouble(updatedJobOrder.getWidth(), "width");
-            repetition = parseRequiredDouble(updatedJobOrder.getRepetition(), "repetition");
+            height = parseRequiredDouble(Double.valueOf(updatedJobOrder.getHeight()), "height");
+            width = parseRequiredDouble(Double.valueOf(updatedJobOrder.getWidth()), "width");
+            repetition = parseRequiredDouble(Double.valueOf(String.valueOf(updatedJobOrder.getRepetition())), "repetition");
         } catch (NumberFormatException nfe) {
             logger.warn("Invalid numeric field on job order {}: {}", id, nfe.getMessage());
             return errorResponse(updatedJobOrder, "Invalid numeric value: " + nfe.getMessage(), HttpStatus.BAD_REQUEST);
@@ -241,67 +253,74 @@ public class PandsToJobOrderService {
 
         double total = calculateTotal(updatedJobOrder.getUnit(), height, width, updatedJobOrder.getMainQuantity(), repetition);
 
-        Pand pand = pandsService.getPandByPandCode(updatedJobOrder.getPandCode(), updatedJobOrder.getProjectProfileId());
+        Band band = bandsService.getBandByBandCode(updatedJobOrder.getBandCode(), updatedJobOrder.getProjectProfileId());
 
-        copyBaseFields(pandsToJobOrder, updatedJobOrder);
+        copyBaseFields(bandsToJobOrder, updatedJobOrder);
 
         boolean quantityFieldsChanged =
-                !Objects.equals(pandsToJobOrder.getHeight(), updatedJobOrder.getHeight())
-                        || !Objects.equals(pandsToJobOrder.getWidth(), updatedJobOrder.getWidth())
-                        || !Objects.equals(pandsToJobOrder.getRepetition(), updatedJobOrder.getRepetition())
-                        || pandsToJobOrder.getMainQuantity() != updatedJobOrder.getMainQuantity();
+                !Objects.equals(bandsToJobOrder.getHeight(), updatedJobOrder.getHeight())
+                        || !Objects.equals(bandsToJobOrder.getWidth(), updatedJobOrder.getWidth())
+                        || !Objects.equals(bandsToJobOrder.getRepetition(), updatedJobOrder.getRepetition())
+                        || bandsToJobOrder.getMainQuantity() != updatedJobOrder.getMainQuantity();
 
         if (quantityFieldsChanged) {
             DecimalFormat df = new DecimalFormat("#.###");
-            double oldMainTotal = parseRequiredDouble(pandsToJobOrder.getMainTotal(), "mainTotal");
+            double oldMainTotal = parseRequiredDouble(bandsToJobOrder.getMainTotal(), "mainTotal");
 
-            double quantityInBand = pand.getRestQuantity() - total;
+            double quantityInBand = band.getRestQuantity() - total;
             if (quantityInBand < 0) {
-                return errorResponse(pandsToJobOrder,
-                        "The Required Quantity exceeding the remaining Quantity in Band " + pand.getPandCode(),
+                return errorResponse(bandsToJobOrder,
+                        "The Required Quantity exceeding the remaining Quantity in Band " + band.getBandCode(),
                         HttpStatus.BAD_REQUEST);
             }
 
-            // Adjust the pand's remaining quantity by the delta between old and new totals
-            double delta = oldMainTotal - total; // positive => quantity freed up, negative => quantity consumed
-            pand.setRestQuantity(Double.parseDouble(df.format(pand.getRestQuantity() + delta)));
+            // Adjust the band's remaining quantity by the delta between old and new totals
+//            double delta = oldMainTotal - total; // positive => quantity freed up, negative => quantity consumed
+            if (Double.parseDouble(String.valueOf(band.getRestQuantity())) - quantityInBand < 0) {
+                quantityInBand = quantityInBand - band.getRestQuantity();
+                band.setRestQuantity(Double.parseDouble(df.format(band.getRestQuantity() + quantityInBand)));
+                bandsToJobOrder.setQuantityInBand(Double.parseDouble(df.format(band.getRestQuantity() + quantityInBand)));
+            } else {
+                band.setRestQuantity(Double.parseDouble(df.format(quantityInBand)));
+                bandsToJobOrder.setQuantityInBand(Double.parseDouble(df.format(quantityInBand)));
+            }
 
-            pandsToJobOrder.setTotal(df.format(total));
-            pandsToJobOrder.setMainTotal(df.format(total));
-            pandsToJobOrder.setQuantityInPand(Double.parseDouble(df.format(pand.getRestQuantity() - total)));
-            pandsToJobOrder.setQuantity(updatedJobOrder.getMainQuantity() * repetition);
-            pandsToJobOrder.setMainQuantity(updatedJobOrder.getMainQuantity());
+            bandsToJobOrder.setTotal(Double.valueOf(df.format(total)));
+            bandsToJobOrder.setMainTotal(Double.valueOf(df.format(total)));
+            bandsToJobOrder.setQuantityInBand(Double.parseDouble(df.format(band.getRestQuantity() - total)));
+            bandsToJobOrder.setQuantity(updatedJobOrder.getMainQuantity() * repetition);
+            bandsToJobOrder.setMainQuantity(updatedJobOrder.getMainQuantity());
         }
 
-        if (!Objects.equals(pandsToJobOrder.getInstallationArea(), updatedJobOrder.getInstallationArea())) {
-            pandsToJobOrder.setInstallationArea(updatedJobOrder.getInstallationArea());
-            fatherJobOrder.setInstallementArea(updatedJobOrder.getInstallationArea());
+        if (!Objects.equals(bandsToJobOrder.getInstallationArea(), updatedJobOrder.getInstallationArea())) {
+            bandsToJobOrder.setInstallationArea(updatedJobOrder.getInstallationArea());
+            fatherJobOrder.setInstallmentArea(updatedJobOrder.getInstallationArea());
             jobOrderRepository.save(fatherJobOrder);
         }
 
-        pandsToJobOrder.setHeight(updatedJobOrder.getHeight());
-        pandsToJobOrder.setWidth(updatedJobOrder.getWidth());
-        pandsToJobOrder.setRepetition(updatedJobOrder.getRepetition());
+        bandsToJobOrder.setHeight(updatedJobOrder.getHeight());
+        bandsToJobOrder.setWidth(updatedJobOrder.getWidth());
+        bandsToJobOrder.setRepetition(updatedJobOrder.getRepetition());
 
         // Single save now (removed the duplicate call that existed before this refactor)
-        pandsRepository.save(pand);
+        bandsRepository.save(band);
 
-        pandsToJobOrder.setMessage("The Remaining Quantity is: " + pand.getRestQuantity());
-        pandsToJobOrderRepository.save(pandsToJobOrder);
+        bandsToJobOrder.setMessage("The Remaining Quantity is: " + band.getRestQuantity());
+        bandsToJobOrderRepository.save(bandsToJobOrder);
 
-        changeHistoryLog.saveChange(id.toString(), updatedJobOrder.toString(), pandsToJobOrder.toString(), "update", request);
+        changeHistoryLog.saveChange(id.toString(), updatedJobOrder.toString(), bandsToJobOrder.toString(), "update", request);
 
-        return new ResponseEntity<>(pandsToJobOrder, HttpStatus.OK);
+        return new ResponseEntity<>(bandsToJobOrder, HttpStatus.OK);
     }
 
     // --- helpers -------------------------------------------------------------
 
-    private double parseRequiredDouble(String value, String fieldName) {
-        if (value == null || value.isBlank()) {
+    private double parseRequiredDouble(Double value, String fieldName) {
+        if (value == null) {
             throw new NumberFormatException(fieldName + " is missing");
         }
         try {
-            return Double.parseDouble(value);
+            return Double.parseDouble(String.valueOf(value));
         } catch (NumberFormatException e) {
             throw new NumberFormatException(fieldName + " is not a valid number: '" + value + "'");
         }
@@ -315,13 +334,13 @@ public class PandsToJobOrderService {
         };
     }
 
-    private void copyBaseFields(PandsToJobOrder target, PandsToJobOrder source) {
+    private void copyBaseFields(BandsToJobOrder target, BandsToJobOrder source) {
         target.setProjectCode(source.getProjectCode());
         target.setProjectName(source.getProjectName());
         target.setEngineerName(source.getEngineerName());
         target.setJobOrderType(source.getJobOrderType());
         target.setManufacturingCode(source.getManufacturingCode());
-        target.setPandCode(source.getPandCode());
+        target.setBandCode(source.getBandCode());
         target.setDescription(source.getDescription());
         target.setManufacturing(source.getManufacturing());
         target.setRawType(source.getRawType());
@@ -334,7 +353,7 @@ public class PandsToJobOrderService {
         target.setAdditionalDescription(source.getAdditionalDescription());
     }
 
-    private ResponseEntity<PandsToJobOrder> errorResponse(PandsToJobOrder entity, String message, HttpStatus status) {
+    private ResponseEntity<BandsToJobOrder> errorResponse(BandsToJobOrder entity, String message, HttpStatus status) {
         entity.setFlag(FLAG_ERROR);
         entity.setMessage(message);
         return new ResponseEntity<>(entity, status);
@@ -355,7 +374,7 @@ public class PandsToJobOrderService {
 //                return new ResponseEntity<>(updatedJobOrder, HttpStatus.OK);
 //            }
 //
-//            List<ExitJobOrder> exitJobOrders = exitJobOrderRepository.findByJobOrderId(pandsToJobOrder.getJobOrderId());
+//            List<ExitJobOrder> exitJobOrders = exitJobOrderRepository.findByJobOrder_Id(pandsToJobOrder.getJobOrderId());
 //            if (!exitJobOrders.isEmpty()) {
 //                pandsToJobOrder.setFlag(1);
 //                pandsToJobOrder.setMessage(" Not Allowed .... for permit job orders " + pandsToJobOrder.getJobOrderId());
@@ -365,7 +384,7 @@ public class PandsToJobOrderService {
 //            double total;
 //            DecimalFormat df = new DecimalFormat("#.###");
 //
-//            Pand pand = pandsService.getPandByPandCode(updatedJobOrder.getPandCode(), updatedJobOrder.getProjectProfileId());
+//            Pand pand = pandsService.getBandByBandCode(updatedJobOrder.getPandCode(), updatedJobOrder.getProjectProfileId());
 //            if (updatedJobOrder.getUnit().equals("Square Meter")) {
 //                total = (Double.parseDouble(updatedJobOrder.getHeight()) * Double.parseDouble(updatedJobOrder.getWidth()) * (updatedJobOrder.getMainQuantity() * Double.parseDouble(updatedJobOrder.getRepetition()))) / 10000;
 //            } else if (updatedJobOrder.getUnit().equals("Longitudinal meter")) {
@@ -426,7 +445,7 @@ public class PandsToJobOrderService {
 //            if (!pandsToJobOrder.getInstallationArea().equals(updatedJobOrder.getInstallationArea())) {
 //                pandsToJobOrder.setInstallationArea(updatedJobOrder.getInstallationArea());
 //
-//                fatherJobOrder.setInstallementArea(updatedJobOrder.getInstallationArea());
+//                fatherJobOrder.setInstallmentArea(updatedJobOrder.getInstallationArea());
 //                jobOrderRepository.save(fatherJobOrder);
 //            }
 //            pandsToJobOrder.setHeight(updatedJobOrder.getHeight());
@@ -447,42 +466,49 @@ public class PandsToJobOrderService {
 //        }
 //    }
 
-    public List<PandsToJobOrder> getByJobOrderId(String id) {
+    public List<BandsToJobOrder> getByJobOrderId(String id) {
 
-        return pandsToJobOrderRepository.findByJobOrderId(id);
+        return bandsToJobOrderRepository.findByJobOrder_JobOrderNumber(id);
     }
 
-    public ResponseEntity<List<PandsToJobOrder>> getAllByJobOrderId(Long id) {
+    public ResponseEntity<List<BandsToJobOrder>> getAllByJobOrderId(Long id) {
         Optional<JobOrder> jobOrder = jobOrderRepository.findById(id);
 
-        return jobOrder.map(order -> new ResponseEntity<>(pandsToJobOrderRepository.findByProjectProfileIdAndJobOrderId(order.getProjectProfileId(), order.getJobOrderNumber()), HttpStatus.OK)).orElseGet(() -> new ResponseEntity<>(null, HttpStatus.BAD_REQUEST));
+        return jobOrder.map(order -> new ResponseEntity<>(bandsToJobOrderRepository.findByProjectProfileIdAndJobOrderId(order.getProjectProfile().getId(), order.getId()), HttpStatus.OK)).orElseGet(() -> new ResponseEntity<>(null, HttpStatus.BAD_REQUEST));
 
     }
 
-    public List<PandsToJobOrder> getByJobOrderIdWzNoZeros(UnifiedSerial unifiedSerial) {
-        List<PandsToJobOrder> pandsToJobOrders = pandsToJobOrderRepository.findByJobOrderId(unifiedSerial.getJobOrderNumber());
-        List<PandsToJobOrder> pandsToJobOrdersNoZeros = new ArrayList<>();
-        for (PandsToJobOrder pandsToJobOrder : pandsToJobOrders) {
-            if (pandsToJobOrder.getQuantity() > 0) {
-                pandsToJobOrdersNoZeros.add(pandsToJobOrder);
+    public List<BandsToJobOrder> getByJobOrderIdWzNoZeros(UnifiedSerial unifiedSerial) {
+        List<BandsToJobOrder> bandsToJobOrders = bandsToJobOrderRepository.findByJobOrder_JobOrderNumber(unifiedSerial.getJobOrderNumber());
+        List<BandsToJobOrder> bandsToJobOrdersNoZeros = new ArrayList<>();
+        for (BandsToJobOrder bandsToJobOrder : bandsToJobOrders) {
+            if (bandsToJobOrder.getQuantity() > 0) {
+                bandsToJobOrdersNoZeros.add(bandsToJobOrder);
             }
         }
-        return pandsToJobOrdersNoZeros;
+        return bandsToJobOrdersNoZeros;
     }
 
-    public PandsToJobOrder getByJobOrderId(Long id) {
+    public BandsToJobOrder getByJobOrderId(Long id) {
 
-        return pandsToJobOrderRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("rawType Not Found for ID: " + id));
+        return bandsToJobOrderRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Work Order Not Found for ID: " + id));
     }
 
-    public Optional<PandsToJobOrder> getByJobOrderAndBandId(String jobOrderid, String pandId) {
+    public List<BandsToJobOrder> getByJobOrderNumber(String id) {
 
-        return pandsToJobOrderRepository.findByJobOrderIdAndPandCode(jobOrderid, pandId);
+        return bandsToJobOrderRepository.findByJobOrder_JobOrderNumber(id);
     }
 
-    public List<PandsToJobOrder> getByProjectId(Long id) {
+
+
+    public Optional<BandsToJobOrder> getByJobOrderAndBandId(String jobOrderid, String bandId) {
+
+        return bandsToJobOrderRepository.findByJobOrder_JobOrderNumberAndBandCode(jobOrderid, bandId);
+    }
+
+    public List<BandsToJobOrder> getByProjectId(Long id) {
         try {
-            return pandsToJobOrderRepository.findByProjectProfileId(id);
+            return bandsToJobOrderRepository.findByProjectProfileId(id);
         } catch (Exception e) {
             logger.error("Error while processing request getBandsToJobOrderByProjectId", e);
 
@@ -492,13 +518,13 @@ public class PandsToJobOrderService {
     }
 
 
-    public ResponseEntity<ResponseMessage> deletePandToJobOrder(Long id, HttpServletRequest request) {
+    public ResponseEntity<ResponseMessage> deleteBandToJobOrder(Long id, HttpServletRequest request) {
         ResponseMessage responseMessage = null;
         try {
-            PandsToJobOrder pandsToJobOrder = pandsToJobOrderRepository.findById(id)
-                    .orElseThrow(() -> new ResourceNotFoundException("pand Not Found for ID: " + id));
+            BandsToJobOrder bandsToJobOrder = bandsToJobOrderRepository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("band Not Found for ID: " + id));
 
-            List<ExitJobOrder> exitJobOrders = exitJobOrderRepository.findByJobOrderId(pandsToJobOrder.getJobOrderId());
+            List<ExitJobOrder> exitJobOrders = exitJobOrderRepository.findByJobOrderId(bandsToJobOrder.getJobOrder().getJobOrderNumber());
             if (!exitJobOrders.isEmpty()) {
                 return new ResponseEntity<>(new ResponseMessage("Not Allowed for existing permit job order","1"),
                         HttpStatus.BAD_REQUEST);
@@ -506,14 +532,14 @@ public class PandsToJobOrderService {
 
             double total;
             DecimalFormat df = new DecimalFormat("#.###");
-            Pand pand = pandsService.getPandByPandCode(pandsToJobOrder.getPandCode(), pandsToJobOrder.getProjectProfileId());
-            pand.setRestQuantity(Double.parseDouble(df.format(pand.getRestQuantity() + Double.parseDouble(pandsToJobOrder.getTotal()))));
+            Band band = bandsService.getBandByBandCode(bandsToJobOrder.getBandCode(), bandsToJobOrder.getProjectProfileId());
+            band.setRestQuantity(Double.parseDouble(df.format(band.getRestQuantity() + bandsToJobOrder.getTotal())));
 
-            pandsToJobOrderRepository.deleteRelationByPandsToJobOrderId(id);
-            pandsRepository.save(pand);
-            pandsToJobOrderRepository.deleteById(id);
+            bandsToJobOrderRepository.deleteRelationByBandsToJobOrderId(id);
+            bandsRepository.save(band);
+            bandsToJobOrderRepository.deleteById(id);
 
-            changeHistoryLog.saveChange(id.toString(), pandsToJobOrder.toString(), pandsToJobOrder.toString(), "delete", request);
+            changeHistoryLog.saveChange(id.toString(), bandsToJobOrder.toString(), bandsToJobOrder.toString(), "delete", request);
 
             responseMessage = new ResponseMessage("Deleted Successfully","0");
 
@@ -526,7 +552,7 @@ public class PandsToJobOrderService {
 
     }
 
-    public CheckLimitResponse returnJobOrder(String id, PandsToJobOrder jobOrderParent) {
+    public CheckLimitResponse returnJobOrder(String id, BandsToJobOrder jobOrderParent) {
         CheckLimitResponse checkLimitResponse = new CheckLimitResponse();
 
         try {
@@ -537,21 +563,21 @@ public class PandsToJobOrderService {
                 return checkLimitResponse;
             }
 
-            List<ExitJobOrder> actualPandsToJobOrder = exitJobOrderRepository.findBySerialNumber(id);
-            System.out.println(actualPandsToJobOrder.size());
+            List<ExitJobOrder> actualBandsToJobOrder = exitJobOrderRepository.findBySerialNumber(id);
+            System.out.println(actualBandsToJobOrder.size());
             DecimalFormat df = new DecimalFormat("#.###");
-            for (int i = 0; i < actualPandsToJobOrder.size(); i++) {
-                Optional<PandsToJobOrder> pandsToJobOrder = pandsToJobOrderRepository.findByUniqueIdAndJobOrderIdAndWidthAndHeight(actualPandsToJobOrder.get(i).getUniqueId()
-                        , actualPandsToJobOrder.get(i).getJobOrderId(), actualPandsToJobOrder.get(i).getWidth(), actualPandsToJobOrder.get(i).getHeight());
-                pandsToJobOrder.get().setQuantity(pandsToJobOrder.get().getQuantity() + actualPandsToJobOrder.get(i).getQuantity());
-                String result = df.format(Double.parseDouble(pandsToJobOrder.get().getTotal()) + Double.parseDouble(actualPandsToJobOrder.get(i).getTotal()));
-                pandsToJobOrder.get().setTotal(result);
-                actualPandsToJobOrder.get(i).setSerialNumber(actualPandsToJobOrder.get(i).getSerialNumber().concat("  (Returned) "));
-                actualPandsToJobOrder.get(i).setReturnFlag(true);
-                actualPandsToJobOrder.get(i).setReturnReason(jobOrderParent.getReturnReason());
-                exitJobOrderRepository.save(actualPandsToJobOrder.get(i));
+            for (ExitJobOrder exitJobOrder : actualBandsToJobOrder) {
+                Optional<BandsToJobOrder> bandsToJobOrder = bandsToJobOrderRepository.findByUniqueIdAndJobOrder_JobOrderNumberAndWidthAndHeight(exitJobOrder.getUniqueId()
+                        , exitJobOrder.getJobOrderId(), exitJobOrder.getWidth(), exitJobOrder.getHeight());
+                bandsToJobOrder.get().setQuantity(bandsToJobOrder.get().getQuantity() + exitJobOrder.getQuantity());
+                String result = df.format(bandsToJobOrder.get().getTotal() + exitJobOrder.getTotal());
+                bandsToJobOrder.get().setTotal(Double.valueOf(result));
+                exitJobOrder.setSerialNumber(exitJobOrder.getSerialNumber().concat("  (Returned) "));
+                exitJobOrder.setReturnFlag(true);
+                exitJobOrder.setReturnReason(jobOrderParent.getReturnReason());
+                exitJobOrderRepository.save(exitJobOrder);
 //                ReturnJobOrders returnJobOrders = new ReturnJobOrders();
-//                returnJobOrders = mappingJobOrder(actualPandsToJobOrder.get(i), jobOrderParent.getReturnReason());
+//                returnJobOrders = mappingJobOrder(actualBandsToJobOrder.get(i), jobOrderParent.getReturnReason());
 //                returnRepository.save(returnJobOrders);
             }
 
@@ -574,7 +600,7 @@ public class PandsToJobOrderService {
         jobOrder.setProjectProfileId((updatedJobOrder.getProjectProfileId()));
         jobOrder.setProjectCode(updatedJobOrder.getProjectCode());
         jobOrder.setProjectName(updatedJobOrder.getProjectName());
-        jobOrder.setPandCode(updatedJobOrder.getPandCode());
+        jobOrder.setPandCode(updatedJobOrder.getBandCode());
         jobOrder.setThickness(updatedJobOrder.getThickness());
         jobOrder.setHeight(updatedJobOrder.getHeight());
         jobOrder.setWidth(updatedJobOrder.getWidth());
@@ -590,10 +616,10 @@ public class PandsToJobOrderService {
 
         JobOrder jobOrder = jobOrderService.getByJobOrder(id);
 
-        List<String> pandsToJobOrdersRaws =
-                pandsToJobOrderRepository.findDistinctRawTypesByProjectAndJobOrder(
-                        jobOrder.getProjectProfileId(),
-                        id
+        List<String> bandsToJobOrdersRaws =
+                bandsToJobOrderRepository.findDistinctRawTypesByProjectAndJobOrder(
+                        jobOrder.getProjectProfile().getId(),
+                        jobOrder.getId()
                 );
 
         Workbook workbook = new Workbook();
@@ -887,44 +913,44 @@ public class PandsToJobOrderService {
 
         int rowIdx = 7;
 
-        List<PandsToJobOrder> pandsToJobOrders =
+        List<BandsToJobOrder> bandsToJobOrders =
                 new ArrayList<>();
 
-        for (String raw : pandsToJobOrdersRaws) {
-            pandsToJobOrders.addAll(
-                    pandsToJobOrderRepository.findByProjectProfileIdAndJobOrderIdAndRawType(
-                            jobOrder.getProjectProfileId(),
-                            id,
+        for (String raw : bandsToJobOrdersRaws) {
+            bandsToJobOrders.addAll(
+                    bandsToJobOrderRepository.findByProjectProfileIdAndJobOrderIdAndRawType(
+                            jobOrder.getProjectProfile().getId(),
+                            jobOrder.getId(),
                             raw
                     )
             );
         }
 
-        for (int i = 0; i < pandsToJobOrders.size(); i++) {
+        for (int i = 0; i < bandsToJobOrders.size(); i++) {
 
-            PandsToJobOrder item = pandsToJobOrders.get(i);
+            BandsToJobOrder item = bandsToJobOrders.get(i);
 
             if (i == 0) {
                 cells.get("B3").putValue(
-                        pandsToJobOrders.get(i).getJobOrderType()
+                        bandsToJobOrders.get(i).getJobOrderType()
                 );
 
                 cells.get("E2").putValue(
-                        pandsToJobOrders.get(i).getInstallationArea()
+                        bandsToJobOrders.get(i).getInstallationArea()
                 );
                 cells.get("E2").setStyle(valueStyle);
 
                 cells.get("E3").putValue(
-                        pandsToJobOrders.get(i).getFloor()
+                        bandsToJobOrders.get(i).getFloor()
                 );
                 cells.get("E3").setStyle(valueStyle);
 
                 cells.get("E4").putValue(
-                        pandsToJobOrders.get(i).getBlockNumber()
+                        bandsToJobOrders.get(i).getBlockNumber()
                 );
 
                 cells.get("G4").putValue(
-                        pandsToJobOrders.get(i).getEngineerName()
+                        bandsToJobOrders.get(i).getEngineerName()
                 );
             }
 
@@ -935,7 +961,7 @@ public class PandsToJobOrderService {
 
             String[] values = {
                     String.valueOf(i + 1),
-                    item.getPandCode(),
+                    item.getBandCode(),
                     item.getDescription(),
                     item.getRawType(),
                     item.getThickness(),
@@ -944,8 +970,8 @@ public class PandsToJobOrderService {
                     String.valueOf(item.getMainQuantity()),
                     item.getHeight(),
                     item.getWidth(),
-                    item.getRepetition(),
-                    item.getMainTotal(),
+                    String.valueOf(item.getRepetition()),
+                    String.valueOf(item.getMainTotal()),
                     item.getAdditionalDescription()
             };
 
@@ -983,12 +1009,12 @@ public class PandsToJobOrderService {
 
         List<ThicknessUnitDTO> summaryList = new ArrayList<>();
 
-        for (String raw : pandsToJobOrdersRaws) {
+        for (String raw : bandsToJobOrdersRaws) {
 
             summaryList.addAll(
-                    pandsToJobOrderRepository.findDistinctThicknessAndUnit(
-                            jobOrder.getProjectProfileId(),
-                            id,
+                    bandsToJobOrderRepository.findDistinctThicknessAndUnit(
+                            jobOrder.getProjectProfile().getId(),
+                            jobOrder.getId(),
                             raw
                     )
             );
@@ -996,10 +1022,10 @@ public class PandsToJobOrderService {
 
         for (ThicknessUnitDTO item : summaryList) {
 
-            List<PandsToJobOrder> details =
-                    pandsToJobOrderRepository.findByThicknessAndRawTypeAndUnit(
-                            jobOrder.getProjectProfileId(),
-                            id,
+            List<BandsToJobOrder> details =
+                    bandsToJobOrderRepository.findByThicknessAndRawTypeAndUnit(
+                            jobOrder.getProjectProfile().getId(),
+                            jobOrder.getId(),
                             item.getRawType(),
                             item.getThickness(),
                             item.getUnit()
@@ -1008,13 +1034,13 @@ public class PandsToJobOrderService {
             double total = 0;
             double sqm = 0;
 
-            for (PandsToJobOrder d : details) {
+            for (BandsToJobOrder d : details) {
 
-                total += Double.parseDouble(d.getMainTotal());
+                total += d.getMainTotal();
 
                 sqm += (
                         d.getMainQuantity()
-                                * Double.parseDouble(d.getRepetition())
+                                * Double.parseDouble(String.valueOf(d.getRepetition()))
                                 * Double.parseDouble(d.getHeight())
                                 * Double.parseDouble(d.getWidth())
                 ) / 10000;
@@ -1942,19 +1968,10 @@ public class PandsToJobOrderService {
 
     @RequestScope
     @Transactional
-    public List<PandsToJobOrder> saveListJobOrderPands(MarbleItemRequestDto pandsToJobOrder, HttpServletRequest request) throws SQLException {
+    public List<?> saveListJobOrderBands(MarbleItemRequestDto bandsToJobOrder, HttpServletRequest request)  {
         try {
 
-
-            List<PandsToJobOrder> pandsToJobOrders = mapTopandsToJobOrder(pandsToJobOrder);
-
-            if (pandsToJobOrders.getFirst().getFlag() == 1) {
-                return pandsToJobOrders;
-            }
-
-            pandsToJobOrders.getFirst().setFlag(0);
-            Integer number = jobOrderService.getTheMaxNumber(pandsToJobOrders.getFirst().getProjectProfileId());
-            GregorianCalendar gcalendar = new GregorianCalendar();
+            GregorianCalendar calendar = new GregorianCalendar();
 
             JobOrder isJobOrderExist = new JobOrder();
 
@@ -1965,80 +1982,98 @@ public class PandsToJobOrderService {
                     new SimpleDateFormat("hh:mm:ss a");
 
             DateFormat formatter1 = new SimpleDateFormat("dd.MM.yy");
-            isJobOrderExist.setProjectProfileId(pandsToJobOrders.getFirst().getProjectProfileId());
+
+            Optional<ProjectProfile> projectProfile = projectProfileRepository.findByProjectName(bandsToJobOrder.getProjectName());
+            Integer number = jobOrderService.getTheMaxNumber(projectProfile.get().getId());
+            isJobOrderExist.setProjectProfile(projectProfile.get());
             isJobOrderExist.setJobOrderDate(formatter1.format(dNow));
             isJobOrderExist.setJobOrderTime(ft.format(dNow));
             int nextNumber = number + 1;
-            isJobOrderExist.setJobOrderNumber(nextNumber + "/" + gcalendar.get(Calendar.YEAR));
+            isJobOrderExist.setJobOrderNumber(nextNumber + "/" + calendar.get(Calendar.YEAR));
             isJobOrderExist.setNumber(number + 1);
-            isJobOrderExist.setProjectName(pandsToJobOrders.getFirst().getProjectName());
-            isJobOrderExist.setProjectCode(pandsToJobOrder.getProjectCode());
-            isJobOrderExist.setInstallementArea(pandsToJobOrder.getInstallationArea());
+            isJobOrderExist.setProjectName(projectProfile.get().getProjectName());
+            isJobOrderExist.setProjectCode(projectProfile.get().getProjectCode());
+            isJobOrderExist.setProjectId(projectProfile.get().getId());
+            isJobOrderExist.setInstallmentArea(bandsToJobOrder.getInstallationArea());
             isJobOrderExist.setCreatedBy(username);
-            isJobOrderExist.setYear(gcalendar.get(Calendar.YEAR));
+            isJobOrderExist.setYear(calendar.get(Calendar.YEAR));
             isJobOrderExist.setApproved(false);
-            isJobOrderExist.setPandsToJobOrders(new ArrayList<>());
-            isJobOrderExist.setEngineerName(pandsToJobOrder.getEngineerName());
-            changeHistoryLog.saveChange(pandsToJobOrder.getProjectCode().concat("/") + nextNumber + "/" + gcalendar.get(Calendar.YEAR)
-                    , pandsToJobOrder.toString(), pandsToJobOrder.toString(), "save", request);
+            isJobOrderExist.setBandsToJobOrders(new ArrayList<>());
+            isJobOrderExist.setEngineerName(bandsToJobOrder.getEngineerName());
+            isJobOrderExist.setGeneralManager(true);
+            changeHistoryLog.saveChange(bandsToJobOrder.getProjectCode().concat("/") + nextNumber + "/" + calendar.get(Calendar.YEAR)
+                    , bandsToJobOrder.toString(), bandsToJobOrder.toString(), "save", request);
 
-            isJobOrderExist.getPandsToJobOrders().addAll(pandsToJobOrders);
+//            isJobOrderExist.getBandsToJobOrders().addAll(bandsToJobOrders);
+            isJobOrderExist.setStatusName("UNDER_FABRICATION");
 
-            pandsToJobOrderRepository.saveAll(pandsToJobOrders);
-            jobOrderRepository.save(isJobOrderExist);
+//            if(){
+//                isJobOrderExist.setVariation(true);
+//            }
 
-            return pandsToJobOrders;
+            JobOrder jobOrder = jobOrderRepository.save(isJobOrderExist);
+
+            List<BandsToJobOrder> bandsToJobOrders = mapTopandsToJobOrder(bandsToJobOrder, jobOrder);
+
+            if (bandsToJobOrders.getFirst().getFlag() == 1) {
+                return bandsToJobOrders;
+            }
+
+            bandsToJobOrders.getFirst().setFlag(0);
+
+            bandsToJobOrderRepository.saveAll(bandsToJobOrders);
+
+
+            return toDto(bandsToJobOrders);
         } catch (Exception e) {
-            logger.error("Error while processing saveListJobOrderPands",e);
-            List<PandsToJobOrder> pandsToJobOrders = new ArrayList<>();
-            PandsToJobOrder pandsToJobOrder1 = new PandsToJobOrder();
-            pandsToJobOrder1.setFlag(1);
-            pandsToJobOrder1.setMessage("Something Went Wrong");
-            pandsToJobOrders.add(pandsToJobOrder1);
-            return pandsToJobOrders;
+            logger.error("Error while processing saveListJobOrderPandas",e);
+            List<BandsToJobOrder> bandsToJobOrders = new ArrayList<>();
+            BandsToJobOrder bandsToJobOrder1 = new BandsToJobOrder();
+            bandsToJobOrder1.setFlag(1);
+            bandsToJobOrder1.setMessage("Something Went Wrong");
+            bandsToJobOrders.add(bandsToJobOrder1);
+            return bandsToJobOrders;
         }
     }
 
-    private List<PandsToJobOrder> mapTopandsToJobOrder(MarbleItemRequestDto marbleItemDtos) {
+    private List<BandsToJobOrder> mapTopandsToJobOrder(MarbleItemRequestDto marbleItemDos, JobOrder jobOrder) {
 
-
-
-        List<String> distinctPands = marbleItemDtos.getItems().stream()
-                .map(MarbleItemDto::getPandCode)   // extract the unit field
+        List<String> distinctBands = marbleItemDos.getItems().stream()
+                .map(MarbleItemDto::getBandCode)   // extract the unit field
                 .filter(Objects::nonNull)      // optional: skip null units
                 .distinct()                    // keep only unique values
                 .toList();
 
-        for (String distinctPand : distinctPands) {
+        for (String distinctBand : distinctBands) {
             double totalQuantity = 0;
-            double restQuantity = pandsRepository.findRestQuantityByPandCodeAndProjectProfileId(distinctPand, marbleItemDtos.getProjectProfileId());
-            for (MarbleItemDto marbleItemDto : marbleItemDtos.getItems()) {
-                if (marbleItemDto.getPandCode().equals(distinctPand)) {
+            double restQuantity = bandsRepository.findRestQuantityByBandCodeAndProjectProfile(distinctBand, marbleItemDos.getProjectProfileId());
+            for (MarbleItemDto marbleItemDto : marbleItemDos.getItems()) {
+                if (marbleItemDto.getBandCode().equals(distinctBand)) {
                     System.out.println("marbleItemDto.getTotal(): " + marbleItemDto.getTotal());
                     totalQuantity += marbleItemDto.getTotal();
                 }
             }
 
             if (totalQuantity > restQuantity) {
-                System.out.println(distinctPand + " : " +totalQuantity + " : " + restQuantity);
-                List<PandsToJobOrder> pandsToJobOrders = new ArrayList<>();
-                PandsToJobOrder pandsToJobOrder1 = new PandsToJobOrder();
-                pandsToJobOrder1.setFlag(1);
-                pandsToJobOrder1.setMessage(" The Required Quantity exceeding the remaining Quantity in pand " + distinctPand);
-                pandsToJobOrders.add(pandsToJobOrder1);
-                return pandsToJobOrders;
+                System.out.println(distinctBand + " : " +totalQuantity + " : " + restQuantity);
+                List<BandsToJobOrder> bandsToJobOrders = new ArrayList<>();
+                BandsToJobOrder bandsToJobOrder1 = new BandsToJobOrder();
+                bandsToJobOrder1.setFlag(1);
+                bandsToJobOrder1.setMessage(" The Required Quantity exceeding the remaining Quantity in pand " + distinctBand);
+                bandsToJobOrders.add(bandsToJobOrder1);
+                return bandsToJobOrders;
             }
         }
         DecimalFormat df = new DecimalFormat("#.###");
 
-        List<PandsToJobOrder> pandsToJobOrderList = new ArrayList<>();
+        List<BandsToJobOrder> bandsToJobOrderList = new ArrayList<>();
 
         Date dNow = new Date();
         SimpleDateFormat ft =
                 new SimpleDateFormat("hh:mm:ss a");
-//        Integer number = jobOrderService.getTheMaxNumber(marbleItemDtos.getFirst().getProjectProfileId());
+//        Integer number = jobOrderService.getTheMaxNumber(marbleItemDos.getFirst().getProjectProfileId());
         GregorianCalendar gcalendar = new GregorianCalendar();
-        Integer number = jobOrderRepository.findMaxNumber(marbleItemDtos.getProjectProfileId());
+        Integer number = jobOrderRepository.findMaxNumber(marbleItemDos.getProjectProfileId());
 
         if(number == null){
             number = 0;
@@ -2047,73 +2082,142 @@ public class PandsToJobOrderService {
         int nextNumber = number + 1;
 
 
-        for (int i = 0; i < marbleItemDtos.getItems().size(); i++) {
-            Pand pand = pandsService.getPandByPandCode(marbleItemDtos.getItems().get(i).getPandCode(), marbleItemDtos.getProjectProfileId());
+        for (int i = 0; i < marbleItemDos.getItems().size(); i++) {
+            Band band = bandsService.getBandByBandCode(marbleItemDos.getItems().get(i).getBandCode(), marbleItemDos.getProjectProfileId());
 
-            PandsToJobOrder pandsToJobOrder = new PandsToJobOrder();
+            BandsToJobOrder bandsToJobOrder = new BandsToJobOrder();
 
-            pandsToJobOrder.setJobOrderTime(ft.format(dNow));
+            bandsToJobOrder.setJobOrderTime(ft.format(dNow));
 
-            UUID uuid = UuidCreator.getTimeBased();
+            UUID uuid = UUID.randomUUID();
 
-            pandsToJobOrder.setRepetition(String.valueOf(marbleItemDtos.getItems().get(i).getRepetition()));
-            pandsToJobOrder.setMainQuantity(marbleItemDtos.getItems().get(i).getQuantity());
-            pandsToJobOrder.setUnit(marbleItemDtos.getItems().get(i).getUnit());
-            pandsToJobOrder.setHeight(marbleItemDtos.getItems().get(i).getHeight());
-            pandsToJobOrder.setWidth(marbleItemDtos.getItems().get(i).getWidth());
+            bandsToJobOrder.setRepetition(marbleItemDos.getItems().get(i).getRepetition());
+            bandsToJobOrder.setMainQuantity(marbleItemDos.getItems().get(i).getQuantity());
+            bandsToJobOrder.setUnit(marbleItemDos.getItems().get(i).getUnit());
+            bandsToJobOrder.setHeight(marbleItemDos.getItems().get(i).getHeight());
+            bandsToJobOrder.setWidth(marbleItemDos.getItems().get(i).getWidth());
 
             double repetation = 0;
-            if (pandsToJobOrder.getRepetition().equals("0") || pandsToJobOrder.getRepetition().isEmpty()) {
+            if (bandsToJobOrder.getRepetition() == 0) {
                 repetation = 1;
-                pandsToJobOrder.setRepetition(String.valueOf(Integer.parseInt("1")));
+                bandsToJobOrder.setRepetition(1);
             } else {
-                repetation = Double.parseDouble(pandsToJobOrder.getRepetition());
+                repetation = bandsToJobOrder.getRepetition();
             }
-            pandsToJobOrder.setQuantity(pandsToJobOrder.getMainQuantity() * repetation);
+            bandsToJobOrder.setQuantity(bandsToJobOrder.getMainQuantity() * repetation);
 
 
 //            restTotal = Double.parseDouble(df.format(pand.getRestQuantity() - total));
-            pandsToJobOrder.setJobOrderId(nextNumber + "/" + gcalendar.get(Calendar.YEAR));
-            pandsToJobOrder.setUniqueId(uuid.toString());
-            pandsToJobOrder.setTotal(df.format(marbleItemDtos.getItems().get(i).getTotal()));
+            bandsToJobOrder.setJobOrder(jobOrder);
+            bandsToJobOrder.setUniqueId(uuid.toString());
+            bandsToJobOrder.setTotal(Double.valueOf(df.format(marbleItemDos.getItems().get(i).getTotal())));
 
-            pandsToJobOrder.setMainTotal(df.format(marbleItemDtos.getItems().get(i).getTotal()));
-            pandsToJobOrder.setThickness(String.valueOf(marbleItemDtos.getItems().get(i).getThickness()));
-            pandsToJobOrder.setPandCode(pand.getPandCode());
-//            pandsToJobOrder.setManufacturingCode(marbleItemDtos.getManufacturingCode());
-            pandsToJobOrder.setManufacturing(pand.getManufacturing());
-            pandsToJobOrder.setJobOrderType(marbleItemDtos.getJobOrderType());
-            pandsToJobOrder.setProjectCode(pand.getProjectCode());
-            pandsToJobOrder.setProjectName(pand.getProjectName());
+            bandsToJobOrder.setMainTotal(Double.valueOf(df.format(marbleItemDos.getItems().get(i).getTotal())));
+            bandsToJobOrder.setThickness(String.valueOf(marbleItemDos.getItems().get(i).getThickness()));
+            bandsToJobOrder.setBandCode(band.getBandCode());
+//            pandsToJobOrder.setManufacturingCode(marbleItemDos.getManufacturingCode());
+            bandsToJobOrder.setManufacturing(band.getManufacturing());
+            bandsToJobOrder.setJobOrderType(marbleItemDos.getJobOrderType());
+            bandsToJobOrder.setProjectCode(band.getProjectCode());
+            bandsToJobOrder.setProjectName(band.getProjectName());
 //            pandsToJobOrder.setQuantityInPand(restTotal);
-            pandsToJobOrder.setProjectProfileId(pand.getProjectProfileId());
-            pandsToJobOrder.setFinishType(pand.getFinishType());
-            pandsToJobOrder.setRawType(pand.getRawType());
-            pandsToJobOrder.setRawUsed(pand.getRawUsed());
-            pandsToJobOrder.setEngineerName(marbleItemDtos.getEngineerName());
-            pandsToJobOrder.setInstallationArea(marbleItemDtos.getInstallationArea());
-            pandsToJobOrder.setDescription(marbleItemDtos.getItems().get(i).getDescription());
-            pandsToJobOrder.setAdditionalDescription(marbleItemDtos.getItems().get(i).getAdditionalDescription());
-            pandsToJobOrderList.add(pandsToJobOrder);
+            bandsToJobOrder.setProjectProfileId(band.getProjectProfile().getId());
+            bandsToJobOrder.setFinishType(band.getFinishType());
+            bandsToJobOrder.setRawType(band.getRawType());
+            bandsToJobOrder.setRawUsed(band.getRawUsed());
+            bandsToJobOrder.setEngineerName(marbleItemDos.getEngineerName());
+            bandsToJobOrder.setInstallationArea(marbleItemDos.getInstallationArea());
+            bandsToJobOrder.setDescription(marbleItemDos.getItems().get(i).getDescription());
+            bandsToJobOrder.setAdditionalDescription(marbleItemDos.getItems().get(i).getAdditionalDescription());
+            bandsToJobOrderList.add(bandsToJobOrder);
 
 //            pandsToJobOrderRepository.save(pandsToJobOrder);
 
         }
 
-        for (String distinctPand : distinctPands) {
+        for (String distinctPand : distinctBands) {
            double totalQuantity = 0;
-            double restQuantity = pandsRepository.findRestQuantityByPandCodeAndProjectProfileId(distinctPand, marbleItemDtos.getProjectProfileId());
-            for (MarbleItemDto marbleItemDto : marbleItemDtos.getItems()) {
-                if (marbleItemDto.getPandCode().equals(distinctPand)) {
+            double restQuantity = bandsRepository.findRestQuantityByBandCodeAndProjectProfile(distinctPand, marbleItemDos.getProjectProfileId());
+            for (MarbleItemDto marbleItemDto : marbleItemDos.getItems()) {
+                if (marbleItemDto.getBandCode().equals(distinctPand)) {
                     totalQuantity += Double.parseDouble(String.valueOf(marbleItemDto.getTotal()));
                 }
             }
-            Pand pand = pandsService.getPandByPandCode(distinctPand, marbleItemDtos.getProjectProfileId());
+            Band band = bandsService.getBandByBandCode(distinctPand, marbleItemDos.getProjectProfileId());
 
-            pand.setRestQuantity(Double.parseDouble(df.format(restQuantity - totalQuantity)));
-            pandsRepository.save(pand);
+            band.setRestQuantity(Double.parseDouble(df.format(restQuantity - totalQuantity)));
+            bandsRepository.save(band);
         }
 
-        return pandsToJobOrderList;
+        return bandsToJobOrderList;
+    }
+
+    public UnderFabricationAnalysisDTO underFabricationAnalysis() {
+
+        UnderFabricationAnalysisDTO dto = new UnderFabricationAnalysisDTO();
+
+        dto.setUnderFabrication(
+                Optional.ofNullable(
+                                bandsToJobOrderRepository.findUnderFabricationAnalysis())
+                        .orElse(0.0)
+        );
+
+        dto.setTotalQuantity(
+                Optional.ofNullable(
+                                bandsRepository.findTotalQuantity())
+                        .orElse(0.0)
+        );
+
+        return dto;
+    }
+
+    public static List<BandsToJobOrderResponseDto> toDto(List<BandsToJobOrder> entities) {
+        return entities.stream()
+                .map(entity -> BandsToJobOrderResponseDto.builder()
+                        .id(entity.getId())
+                        .jobOrder(
+                                entity.getJobOrder() != null
+                                        ? entity.getJobOrder()
+                                        : null
+                        )
+                        .jobOrderName(entity.getJobOrderName())
+                        .incNumber(entity.getIncNumber())
+                        .bandCode(entity.getBandCode())
+                        .unifiedSerial(entity.getUnifiedSerial())
+                        .projectName(entity.getProjectName())
+                        .uniqueId(entity.getUniqueId())
+                        .engineerName(entity.getEngineerName())
+                        .projectCode(entity.getProjectCode())
+                        .projectProfileId(entity.getProjectProfileId())
+                        .jobOrderType(entity.getJobOrderType())
+                        .installationArea(entity.getInstallationArea())
+                        .quantity(entity.getQuantity())
+                        .mainQuantity(entity.getMainQuantity())
+                        .quantityInBand(entity.getQuantityInBand())
+                        .unit(entity.getUnit())
+                        .manufacturing(entity.getManufacturing())
+                        .manufacturingCode(entity.getManufacturingCode())
+                        .rawType(entity.getRawType())
+                        .officerName(entity.getOfficerName())
+                        .rawUsed(entity.getRawUsed())
+                        .finishType(entity.getFinishType())
+                        .thickness(entity.getThickness())
+                        .height(entity.getHeight())
+                        .width(entity.getWidth())
+                        .repetition(entity.getRepetition())
+                        .total(entity.getTotal())
+                        .mainTotal(entity.getMainTotal())
+                        .description(entity.getDescription())
+                        .additionalDescription(entity.getAdditionalDescription())
+                        .blockNumber(entity.getBlockNumber())
+                        .floor(entity.getFloor())
+                        .fileDB(entity.getFileDB())
+                        .jobOrderTime(entity.getJobOrderTime())
+                        .flag(entity.getFlag())
+                        .message(entity.getMessage())
+                        .quantityUsedRaws(entity.getQuantityUsedRaws())
+                        .returnReason(entity.getReturnReason())
+                        .build())
+                .toList();
     }
 }

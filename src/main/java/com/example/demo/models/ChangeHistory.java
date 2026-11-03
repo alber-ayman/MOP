@@ -31,11 +31,11 @@ public class ChangeHistory {
     private String modifiedBy;
 
     @Lob
-    @Column(name = "message_Request", columnDefinition = "LONGTEXT")
+    @Column(name = "message_Request")
     private String messageRequest;
 
     @Lob
-    @Column(name = "message_Response", columnDefinition = "LONGTEXT")
+    @Column(name = "message_Response")
     private String messageResponse;
 
     private String action;

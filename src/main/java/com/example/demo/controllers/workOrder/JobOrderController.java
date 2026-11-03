@@ -1,5 +1,6 @@
 package com.example.demo.controllers.workOrder;
 
+import com.example.demo.DTO.JobOrderDTO;
 import com.example.demo.models.FileDB;
 import com.example.demo.models.JobOrder;
 import com.example.demo.payload.CheckLimitResponse;
@@ -66,9 +67,9 @@ public class JobOrderController {
 
     @GetMapping("/byProjectId/{id}")
     @PreAuthorize("hasRole('USER') or hasRole('Viewer') or hasRole('ADMIN')")
-    public ResponseEntity<List<JobOrder>> getJobOrdersByProjectId(@PathVariable("id") Long id) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<List<JobOrderDTO>> getJobOrdersByProjectId(@PathVariable("id") Long id) throws ResourceNotFoundException, SQLException {
         try {
-            List<JobOrder> jobOrder = jobOrderService.getByProjectId(id);
+            List<JobOrderDTO> jobOrder = jobOrderService.getByProjectId(id);
 
             return new ResponseEntity<>(jobOrder, HttpStatus.OK);
         } catch (Exception e) {
@@ -296,7 +297,7 @@ public class JobOrderController {
 
     @GetMapping("/storeApprove/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<String> approveManufacturingPending(@PathVariable(name = "id") Long id) throws SQLException {
+    public ResponseEntity<String> storeApprove(@PathVariable(name = "id") Long id) throws SQLException {
         try {
             return new ResponseEntity<>(jobOrderService.approveStoreJobOrder(id),HttpStatus.OK);
         } catch (Exception e) {

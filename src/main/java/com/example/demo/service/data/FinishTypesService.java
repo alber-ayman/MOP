@@ -42,7 +42,8 @@ public class FinishTypesService {
         return new ResponseEntity<>(finishTypes,HttpStatus.OK);
     }
 
-    public void deleteFinishTypes(Long id) {
+    public ResponseEntity<?> deleteFinishTypes(Long id) {
         finishTypesRepository.deleteById(id);
+        return new ResponseEntity<>("Deleted Successfully", HttpStatus.OK);
     }
 }

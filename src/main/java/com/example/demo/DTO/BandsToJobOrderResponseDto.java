@@ -1,39 +1,31 @@
-package com.example.demo.models;
+package com.example.demo.DTO;
 
-import jakarta.persistence.*;
-import lombok.*;
-import org.hibernate.annotations.DynamicInsert;
-import org.hibernate.annotations.DynamicUpdate;
+import com.example.demo.models.JobOrder;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
-@Entity
-@Getter
-@Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@DynamicInsert
-@DynamicUpdate
-@Table(name = "PandsToJobOrder")
-public class PandsToJobOrder {
+public class BandsToJobOrderResponseDto {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "ID")
     private Long id;
 
-    private String jobOrderId;
+    private JobOrder jobOrder;
 
     private String jobOrderName;
 
     private int incNumber;
 
-    private String pandCode;
+    private String bandCode;
 
     private String unifiedSerial;
 
     private String projectName;
 
-    @Column(unique = true, nullable = false)
     private String uniqueId;
 
     private String engineerName;
@@ -50,7 +42,7 @@ public class PandsToJobOrder {
 
     private double mainQuantity;
 
-    private double quantityInPand;
+    private double quantityInBand;
 
     private String unit;
 
@@ -72,11 +64,11 @@ public class PandsToJobOrder {
 
     private String width;
 
-    private String repetition;
+    private int repetition;
 
-    private String total;
+    private Double total;
 
-    private String mainTotal;
+    private Double mainTotal;
 
     private String description;
 
@@ -97,5 +89,4 @@ public class PandsToJobOrder {
     private String quantityUsedRaws;
 
     private String returnReason;
-
 }

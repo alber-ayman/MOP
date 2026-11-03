@@ -5,6 +5,7 @@ import com.example.demo.models.*;
 import com.example.demo.repository.SupplierRepository;
 import com.example.demo.repository.SuppliesDetailsRepository;
 import com.example.demo.repository.SupplyRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.InputStreamResource;
@@ -23,6 +24,7 @@ import java.util.Date;
 import java.util.List;
 
 @Service
+@Slf4j
 public class SuppliesDetailsService {
 
     @Autowired
@@ -37,7 +39,7 @@ public class SuppliesDetailsService {
 
             return new ResponseEntity<>(supplyDetails, HttpStatus.OK);
         }catch (Exception e){
-            e.printStackTrace();
+            log.error(e.getMessage());
             return new ResponseEntity<>(null, HttpStatus.OK);
         }
 
@@ -49,7 +51,7 @@ public class SuppliesDetailsService {
 
             return new ResponseEntity<>(supplyDetails, HttpStatus.OK);
         }catch (Exception e){
-            e.printStackTrace();
+            log.error(e.getMessage());
             return new ResponseEntity<>(null, HttpStatus.OK);
         }
 
@@ -61,7 +63,7 @@ public class SuppliesDetailsService {
 
             return new ResponseEntity<>(supplyCodes, HttpStatus.OK);
         }catch (Exception e){
-            e.printStackTrace();
+            log.error(e.getMessage());
             return new ResponseEntity<>(null, HttpStatus.OK);
         }
 
@@ -72,7 +74,7 @@ public class SuppliesDetailsService {
             SupplyDetails supplyDetails = suppliesDetailsRepository.getAllBySupplyCode(id);
             return new ResponseEntity<>(supplyDetails, HttpStatus.OK);
         }catch (Exception e){
-            e.printStackTrace();
+            log.error(e.getMessage());
             return new ResponseEntity<>(null, HttpStatus.OK);
         }
     }
@@ -99,12 +101,12 @@ public class SuppliesDetailsService {
                 width = supplyDetails.getWidth();
             }
 
-            if (supplyDetails.getUnit().equals("Square Meter")) {
-                total = (Double.valueOf(height) * Double.valueOf(width) * Double.valueOf(supplyDetails.getNumber())) / 10000;
-            } else if (supplyDetails.getUnit().equals("Longitudinal meter")) {
-                total = (Double.valueOf(height) * Double.valueOf(supplyDetails.getNumber())) / 100;
+            if (supplyDetails.getUnit().equals("M2")) {
+                total = (Double.parseDouble(height) * Double.parseDouble(width) * Double.parseDouble(supplyDetails.getNumber())) / 10000;
+            } else if (supplyDetails.getUnit().equals("LM")) {
+                total = (Double.parseDouble(height) * Double.parseDouble(supplyDetails.getNumber())) / 100;
             } else {
-                total = Double.valueOf(supplyDetails.getNumber());
+                total = Double.parseDouble(supplyDetails.getNumber());
             }
 
             String formattedNumber = df.format(total);
@@ -160,7 +162,7 @@ public class SuppliesDetailsService {
 
             return new ResponseEntity<>(suppliesDetailsRepository.save(supplyDetails), HttpStatus.OK);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error(e.getMessage());
             throw new RuntimeException(e);
         }
     }
@@ -173,7 +175,7 @@ public class SuppliesDetailsService {
         try {
             return new ResponseEntity<>(suppliesDetailsRepository.getSuppliesDetailsByMaterial(id, materialName), HttpStatus.OK);
         }catch (Exception e){
-            e.printStackTrace();
+            log.error(e.getMessage());
             return new ResponseEntity<>(null, HttpStatus.BAD_REQUEST);
         }
 
@@ -339,103 +341,46 @@ public class SuppliesDetailsService {
         for (int i = 0; i < supplyDetails.size(); i++) {
 
             sheet.getCells().get("A" + rowIdx).putValue(i + 1);
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("A" + rowIdx).setStyle(shadowStyle);
-
-            } else {
-                sheet.getCells().get("A" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("A" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("B" + rowIdx).putValue(supplyDetails.get(i).getMaterial());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("B" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("B" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("B" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("C" + rowIdx).putValue(supplyDetails.get(i).getCategory());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("C" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("C" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("C" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("D" + rowIdx).putValue(supplyDetails.get(i).getShape());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("D" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("D" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("D" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("E" + rowIdx).putValue(supplyDetails.get(i).getUnit());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("E" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("E" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("E" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("F" + rowIdx).putValue(supplyDetails.get(i).getThickness());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("F" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("F" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("F" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("G" + rowIdx).putValue(supplyDetails.get(i).getFinishing());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("G" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("G" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("G" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("H" + rowIdx).putValue(supplyDetails.get(i).getNumber());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("H" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("H" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("H" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("I" + rowIdx).putValue(supplyDetails.get(i).getHeight());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("I" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("I" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("I" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("J" + rowIdx).putValue(supplyDetails.get(i).getWidth());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("J" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("J" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("J" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("K" + rowIdx).putValue(supplyDetails.get(i).getPrice());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("K" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("K" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("K" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("L" + rowIdx).putValue(supplyDetails.get(i).getTotal());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("L" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("L" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("L" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("M" + rowIdx).putValue(supplyDetails.get(i).getCost());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("M" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("M" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("M" + rowIdx).setStyle(shadowStyle);
 
             sheet.getCells().get("N" + rowIdx).putValue(supplyDetails.get(i).getSupplyCode());
-            if (rowIdx % 2 != 0) {
-                sheet.getCells().get("N" + rowIdx).setStyle(shadowStyle);
-            } else {
-                sheet.getCells().get("N" + rowIdx).setStyle(discriptionDataStyle);
-            }
+            sheet.getCells().get("N" + rowIdx).setStyle(shadowStyle);
 
             rowIdx+=2;
         }
@@ -455,9 +400,8 @@ public class SuppliesDetailsService {
 
         // 4. Return the PDF as a response
         ByteArrayInputStream pdfInputStream = new ByteArrayInputStream(pdfOutputStream.toByteArray());
-        InputStreamResource resource = new InputStreamResource(pdfInputStream);
 
-        return resource;
+        return new InputStreamResource(pdfInputStream);
     }
 
 
@@ -467,7 +411,7 @@ public class SuppliesDetailsService {
 
             return new ResponseEntity<>(thickness, HttpStatus.OK);
         }catch (Exception e){
-            e.printStackTrace();
+            log.error(e.getMessage());
             return new ResponseEntity<>(null, HttpStatus.OK);
         }
     }
@@ -478,7 +422,7 @@ public class SuppliesDetailsService {
 
             return new ResponseEntity<>(importedMaterials, HttpStatus.OK);
         }catch (Exception e){
-            e.printStackTrace();
+            log.error(e.getMessage());
             return new ResponseEntity<>(null, HttpStatus.OK);
         }
     }

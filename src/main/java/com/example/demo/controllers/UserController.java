@@ -9,6 +9,8 @@ package com.example.demo.controllers;
 import java.sql.SQLException;
 import java.util.List;
 
+import com.example.demo.DTO.UserResponseDto;
+import com.example.demo.DTO.UserRoleCountDTO;
 import com.example.demo.models.JobOrder;
 import com.example.demo.models.User;
 import com.example.demo.service.UserService;
@@ -41,16 +43,16 @@ public class UserController {
     
     @GetMapping("/all")
     @PreAuthorize("hasRole('USER') or hasRole('MODERATOR') or hasRole('ADMIN')")
-    public ResponseEntity<List<User>> getAllUsers() throws SQLException {
+    public ResponseEntity<List<?>> getAllUsers() throws SQLException {
         try {
-            List<User> allUsers = userService.getAllUsers();
+            List<UserResponseDto> allUsers = userService.getAllUsers();
 
             if (allUsers.isEmpty()) {
                 return new ResponseEntity<>(HttpStatus.NO_CONTENT);
             }
             return new ResponseEntity<>(allUsers, HttpStatus.OK);
         } catch (Exception e) {
-            e.getStackTrace();
+            e.printStackTrace();
 
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
         }
@@ -61,6 +63,20 @@ public class UserController {
     public ResponseEntity<User> getUserById(@PathVariable(value = "id") Long id) throws SQLException {
         try {
             User allUsers = userService.getUserById(id);
+
+            return new ResponseEntity<>(allUsers, HttpStatus.OK);
+        } catch (Exception e) {
+            e.getStackTrace();
+
+            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @GetMapping("/count")
+    @PreAuthorize("hasRole('USER') or hasRole('MODERATOR') or hasRole('ADMIN')")
+    public ResponseEntity<UserRoleCountDTO> getUserCount() throws SQLException {
+        try {
+            UserRoleCountDTO allUsers = userService.getUserCount();
 
             return new ResponseEntity<>(allUsers, HttpStatus.OK);
         } catch (Exception e) {

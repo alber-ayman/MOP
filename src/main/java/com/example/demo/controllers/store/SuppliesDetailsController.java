@@ -1,5 +1,6 @@
 package com.example.demo.controllers.store;
 
+import com.example.demo.models.MaterialIssueRequest;
 import com.example.demo.models.SupplyDetails;
 import com.example.demo.models.SupplyDetailsProjection;
 import com.example.demo.service.store.SuppliesDetailsService;
@@ -163,5 +164,7 @@ public class SuppliesDetailsController {
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
+
+
 
 }

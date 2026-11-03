@@ -42,6 +42,12 @@ public class WebSecurityConfig {
     @Autowired
     private AuthEntryPointJwt unauthorizedHandler;
 
+
+    private static final String[] PUBLIC_API = { "/swagger-resources/**", "/api-docs/**", "/v3/api-docs/**",
+            "/v3/api-docs", "/swagger-ui.html", "/swagger-ui/**", "/swagger-ui", "/api/public/**",
+            "/api/public/user/**", "/api/secured/lookup/**", "/health", "/health/**", "/actuator/**", "/test/**", };
+
+
     @Bean
     public AuthTokenFilter authenticationJwtTokenFilter() {
         return new AuthTokenFilter();
@@ -78,9 +84,10 @@ public class WebSecurityConfig {
                 .authorizeHttpRequests(req ->
                         req.requestMatchers(
                                         "/api/**",
-                                        "/api/home/**"
-//                                        "/h2-console/**"
-                                )
+                                        "/api/home/**",
+                                        "/swagger-resources/**", "/api-docs/**", "/v3/api-docs/**",
+            "/v3/api-docs", "/swagger-ui.html", "/swagger-ui/**", "/swagger-ui", "/api/public/**",
+            "/api/public/user/**", "/api/secured/lookup/**", "/health", "/health/**", "/actuator/**", "/test/**")
                                 .permitAll()
                                 .anyRequest()
                                 .authenticated()

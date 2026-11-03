@@ -1,10 +1,15 @@
 package com.example.demo.service.workOrder;
 
 
+import com.example.demo.DTO.BandToJobOrderRequestDTO;
+import com.example.demo.DTO.ExitBandToJobOrderRequestDTO;
 import com.example.demo.models.*;
 import com.example.demo.payload.CheckLimitResponse;
 import com.example.demo.repository.ExitJobOrderRepository;
-import com.example.demo.repository.PandsToJobOrderRepository;
+import com.example.demo.repository.BandsToJobOrderRepository;
+import com.example.demo.repository.JobOrderRepository;
+import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
@@ -22,19 +27,23 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
+@Slf4j
 public class ExitJobOrderService {
 
     @Autowired
     ExitJobOrderRepository exitJobOrderRepository;
 
     @Autowired
-    PandsToJobOrderService pandsToJobOrderService;
+    BandsToJobOrderService bandsToJobOrderService;
 
     @Autowired
-    PandsToJobOrderRepository pandsToJobOrderRepository;
+    BandsToJobOrderRepository bandsToJobOrderRepository;
 
     @Autowired
     JobOrderService jobOrderService;
+
+    @Autowired
+    JobOrderRepository jobOrderRepository;
 
     private static final AtomicInteger counter = new AtomicInteger(1000);
 
@@ -44,7 +53,7 @@ public class ExitJobOrderService {
 
     }
 
-    public ResponseEntity<JobOrderParent> saveChildPand(JobOrderParent exitJobOrders, String unifiedSerial) {
+    public ResponseEntity<JobOrderParent> saveChildBand(JobOrderParent exitJobOrders, String unifiedSerial) {
         try {
 
             List<ExitJobOrder> jobOrders = exitJobOrderRepository.findByUnifiedSerial(unifiedSerial);
@@ -55,10 +64,10 @@ public class ExitJobOrderService {
                 return new ResponseEntity<>(exitJobOrders, HttpStatus.OK);
             }
 
-            for (int i = 0; i < exitJobOrders.getPandsToJobOrderList().size(); i++) {
-                if (exitJobOrders.getPandsToJobOrderList().get(i).getQuantityUsedRaws() == null) {
+            for (int i = 0; i < exitJobOrders.getBandsToJobOrderList().size(); i++) {
+                if (exitJobOrders.getBandsToJobOrderList().get(i).getQuantityUsedRaws() == null) {
                     exitJobOrders.setFlag(1);
-                    exitJobOrders.setMessage("Please enter the used quantity for pand:" + exitJobOrders.getPandsToJobOrderList().get(i).getPandCode());
+                    exitJobOrders.setMessage("Please enter the used quantity for band:" + exitJobOrders.getBandsToJobOrderList().get(i).getBandCode());
                     return new ResponseEntity<>(exitJobOrders, HttpStatus.OK);
                 }
             }
@@ -67,29 +76,29 @@ public class ExitJobOrderService {
             DecimalFormat df = new DecimalFormat("#.###");
 //        NumberFormat format = NumberFormat.getInstance(Locale.US);
             String serialNumber = "";
-            List<PandsToJobOrder> pandsToJobOrder = pandsToJobOrderService.getByJobOrderId(exitJobOrders.getPandsToJobOrderList().getFirst().getJobOrderId());
+            Optional<JobOrder> jobOrder = jobOrderRepository.findByJobOrderNumber(exitJobOrders.getBandsToJobOrderList().getFirst().getJobOrderId());
+            List<BandsToJobOrder> bandsToJobOrder = bandsToJobOrderRepository.findByJobOrder_JobOrderNumber(jobOrder.get().getJobOrderNumber());
 
             int count = 0;
-            for (int i = 0; i < exitJobOrders.getPandsToJobOrderList().size(); i++) {
+            for (int i = 0; i < exitJobOrders.getBandsToJobOrderList().size(); i++) {
                 count++;
                 ExitJobOrder exitJobOrder ;
-                exitJobOrder = mappingJobOrder(exitJobOrders.getPandsToJobOrderList().get(i));
-                System.out.println("unit: " + exitJobOrders.getPandsToJobOrderList().get(i).getUnit());
-                if (exitJobOrders.getPandsToJobOrderList().get(i).getUnit().equals("Square Meter")) {
-                    total = (Double.parseDouble(exitJobOrders.getPandsToJobOrderList().get(i).getHeight()) * Double.parseDouble(exitJobOrders.getPandsToJobOrderList().get(i).getWidth()) * exitJobOrders.getPandsToJobOrderList().get(i).getQuantity()) / 10000.0;
-                } else if (exitJobOrders.getPandsToJobOrderList().get(i).getUnit().equals("Longitudinal meter")) {
-                    total = (Double.parseDouble(exitJobOrders.getPandsToJobOrderList().get(i).getHeight()) * exitJobOrders.getPandsToJobOrderList().get(i).getQuantity()) / 100.0;
+                exitJobOrder = mappingJobOrder(exitJobOrders.getBandsToJobOrderList().get(i),jobOrder.get());
+                System.out.println("unit: " + exitJobOrders.getBandsToJobOrderList().get(i).getUnit());
+                if (exitJobOrders.getBandsToJobOrderList().get(i).getUnit().equals("M2")) {
+                    total = (Double.parseDouble(String.valueOf(exitJobOrders.getBandsToJobOrderList().get(i).getHeight()))
+                            * Double.parseDouble(String.valueOf(exitJobOrders.getBandsToJobOrderList().get(i).getWidth()))
+                            * exitJobOrders.getBandsToJobOrderList().get(i).getQuantity()) / 10000.0;
+                } else if (exitJobOrders.getBandsToJobOrderList().get(i).getUnit().equals("LM")) {
+                    total = (Double.parseDouble(String.valueOf(exitJobOrders.getBandsToJobOrderList().get(i).getHeight())) * exitJobOrders.getBandsToJobOrderList().get(i).getQuantity()) / 100.0;
                 } else {
-                    total = exitJobOrders.getPandsToJobOrderList().get(i).getQuantity();
-                    System.out.println("?????????????????");
+                    total = Double.valueOf(exitJobOrders.getBandsToJobOrderList().get(i).getQuantity());
                 }
 
                 total = Double.valueOf(df.format(total));
-                System.out.println(":::::: " + total + " ::::::");
-                System.out.println("quantyyyy:" + exitJobOrders.getPandsToJobOrderList().get(i).getQuantity());
 
-                for (PandsToJobOrder toJobOrder : pandsToJobOrder) {
-                    if ((exitJobOrder.getPandCode().equals(toJobOrder.getPandCode()))
+                for (BandsToJobOrder toJobOrder : bandsToJobOrder) {
+                    if ((exitJobOrder.getBandCode().equals(toJobOrder.getBandCode()))
                             && (exitJobOrder.getProjectCode().equals(toJobOrder.getProjectCode()))
                             && (exitJobOrder.getHeight().equals(toJobOrder.getHeight()))
                             && (exitJobOrder.getWidth().equals(toJobOrder.getWidth()))
@@ -98,7 +107,7 @@ public class ExitJobOrderService {
                         exitJobOrder.setManufacturingCode(toJobOrder.getManufacturingCode());
                         if (toJobOrder.getQuantity() < exitJobOrder.getQuantity()) {
                             exitJobOrders.setFlag(1);
-                            exitJobOrders.setMessage("The Required Quantity " + exitJobOrder.getQuantity() + " Exceeding Quantity In BOQ Item " + toJobOrder.getPandCode());
+                            exitJobOrders.setMessage("The Required Quantity " + exitJobOrder.getQuantity() + " Exceeding Quantity In BOQ Item " + toJobOrder.getBandCode());
                             return new ResponseEntity<>(exitJobOrders, HttpStatus.OK);
                         }
                     }
@@ -113,8 +122,8 @@ public class ExitJobOrderService {
                 DateFormat formatter1 = new SimpleDateFormat("dd.MM.yy");
 
                 String formattedNumber = df.format(total);
-                exitJobOrder.setTotal(formattedNumber);
-                exitJobOrder.setQuantity(exitJobOrders.getPandsToJobOrderList().get(i).getQuantity());
+                exitJobOrder.setTotal(Double.parseDouble(formattedNumber));
+                exitJobOrder.setQuantity(Double.valueOf(exitJobOrders.getBandsToJobOrderList().get(i).getQuantity()));
 //                exitJobOrder.setUniqueId(exitJobOrders.getPandsToJobOrderList().get(i).getUniqueId());
                 exitJobOrder.setSerialNumber(serialNumber);
                 exitJobOrder.setUnifiedSerial(unifiedSerial);
@@ -125,45 +134,59 @@ public class ExitJobOrderService {
             System.out.println("ending saveExitJobOrder");
             return new ResponseEntity<>(exitJobOrders, HttpStatus.OK);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error(e.getMessage());
             return null;
         }
     }
 
-    public ExitJobOrder mappingJobOrder(PandsToJobOrder updatedJobOrder) {
+    public ExitJobOrder mappingJobOrder(ExitBandToJobOrderRequestDTO updatedJobOrder, JobOrder jobOrder) {
 
-        ExitJobOrder jobOrder = new ExitJobOrder();
+        ExitJobOrder exitJobOrder = new ExitJobOrder();
+
+        double total;
+        DecimalFormat df = new DecimalFormat("#.###");
+
+        if (updatedJobOrder.getUnit().equals("M2")) {
+            total = (Double.parseDouble(String.valueOf(updatedJobOrder.getHeight()))
+                    * Double.parseDouble(String.valueOf(updatedJobOrder.getWidth()))
+                    * (updatedJobOrder.getQuantity()
+                    * updatedJobOrder.getRepetition())) / 10000;
+        } else if (updatedJobOrder.getUnit().equals("LM")) {
+            total = (Double.parseDouble(String.valueOf(updatedJobOrder.getHeight())) * (updatedJobOrder.getQuantity() * updatedJobOrder.getRepetition())) / 100;
+        } else {
+            total = updatedJobOrder.getQuantity() * updatedJobOrder.getRepetition();
+        }
 
 //        jobOrder.setExitJobOrderId(generateUniqueId());
-        jobOrder.setUniqueId(updatedJobOrder.getUniqueId());
-        jobOrder.setJobOrderId(updatedJobOrder.getJobOrderId());
-        jobOrder.setProjectProfileId((updatedJobOrder.getProjectProfileId()));
-        jobOrder.setProjectCode(updatedJobOrder.getProjectCode());
-        jobOrder.setProjectName(updatedJobOrder.getProjectName());
-        jobOrder.setEngineerName(updatedJobOrder.getEngineerName());
-        jobOrder.setJobOrderType(updatedJobOrder.getJobOrderType());
-        jobOrder.setInstallationArea(updatedJobOrder.getInstallationArea());
-        jobOrder.setQuantityUsedRaws(updatedJobOrder.getQuantityUsedRaws());
-        jobOrder.setPandCode(updatedJobOrder.getPandCode());
-        jobOrder.setDescription(updatedJobOrder.getDescription());
-        jobOrder.setManufacturing(updatedJobOrder.getManufacturing());
+        exitJobOrder.setUniqueId(updatedJobOrder.getUniqueId());
+        exitJobOrder.setJobOrderId(jobOrder.getJobOrderNumber());
+        exitJobOrder.setProjectProfileId((updatedJobOrder.getProjectProfileId()));
+        exitJobOrder.setProjectCode(updatedJobOrder.getProjectCode());
+        exitJobOrder.setProjectName(updatedJobOrder.getProjectName());
+        exitJobOrder.setEngineerName(updatedJobOrder.getEngineerName());
+        exitJobOrder.setJobOrderType(updatedJobOrder.getJobOrderType());
+        exitJobOrder.setInstallationArea(updatedJobOrder.getInstallationArea());
+        exitJobOrder.setQuantityUsedRaws(updatedJobOrder.getQuantityUsedRaws());
+        exitJobOrder.setBandCode(updatedJobOrder.getBandCode());
+        exitJobOrder.setDescription(updatedJobOrder.getDescription());
+        exitJobOrder.setManufacturing(String.valueOf(updatedJobOrder.getManufacturing()));
 //        jobOrder.setManufacturingCode(updatedJobOrder.getManufacturingCode());
-        jobOrder.setRawType(updatedJobOrder.getRawType());
-        jobOrder.setRawUsed(updatedJobOrder.getRawUsed());
-        jobOrder.setFinishType(updatedJobOrder.getFinishType());
-        jobOrder.setThickness(updatedJobOrder.getThickness());
-        jobOrder.setBlockNumber(updatedJobOrder.getBlockNumber());
-        jobOrder.setFloor(updatedJobOrder.getFloor());
-        jobOrder.setOfficerName(updatedJobOrder.getOfficerName());
-        jobOrder.setHeight(updatedJobOrder.getHeight());
-        jobOrder.setWidth(updatedJobOrder.getWidth());
-        jobOrder.setRepetition(updatedJobOrder.getRepetition());
-        jobOrder.setTotal(updatedJobOrder.getTotal());
-        jobOrder.setUnit(updatedJobOrder.getUnit());
-        jobOrder.setQuantity(updatedJobOrder.getQuantity());
-        jobOrder.setAdditionalDescription(updatedJobOrder.getAdditionalDescription());
+        exitJobOrder.setRawType(updatedJobOrder.getRawType());
+        exitJobOrder.setRawUsed(updatedJobOrder.getRawUsed());
+        exitJobOrder.setFinishType(updatedJobOrder.getFinishType());
+        exitJobOrder.setThickness(String.valueOf(updatedJobOrder.getThickness()));
+        exitJobOrder.setBlockNumber(updatedJobOrder.getBlockNumber());
+        exitJobOrder.setFloor(updatedJobOrder.getFloor());
+        exitJobOrder.setOfficerName(updatedJobOrder.getOfficerName());
+        exitJobOrder.setHeight(String.valueOf(updatedJobOrder.getHeight()));
+        exitJobOrder.setWidth(String.valueOf(updatedJobOrder.getWidth()));
+        exitJobOrder.setRepetition(String.valueOf(updatedJobOrder.getRepetition()));
+        exitJobOrder.setTotal(Double.parseDouble(df.format(total)));
+        exitJobOrder.setUnit(updatedJobOrder.getUnit());
+        exitJobOrder.setQuantity(Double.valueOf(updatedJobOrder.getQuantity()));
+        exitJobOrder.setAdditionalDescription(updatedJobOrder.getAdditionalDescription());
 
-        return jobOrder;
+        return exitJobOrder;
     }
 
     public static String generateSerialNumber() {
@@ -203,10 +226,10 @@ public class ExitJobOrderService {
 
         DecimalFormat df = new DecimalFormat("#.###");
 
-        for (int i = 0; i < jobOrderParent.getPandsToJobOrderList().size(); i++) {
+        for (int i = 0; i < jobOrderParent.getBandsToJobOrderList().size(); i++) {
 
-            PandsToJobOrder requestItem =
-                    jobOrderParent.getPandsToJobOrderList().get(i);
+            ExitBandToJobOrderRequestDTO requestItem =
+                    jobOrderParent.getBandsToJobOrderList().get(i);
 
         /*
          |--------------------------------------------------------------------------
@@ -229,11 +252,11 @@ public class ExitJobOrderService {
          |--------------------------------------------------------------------------
          */
 
-            PandsToJobOrder pandsToJobOrder = pandsToJobOrderRepository
+            BandsToJobOrder bandsToJobOrder = bandsToJobOrderRepository
                     .findByUniqueId(exitJobOrder.getUniqueId())
                     .orElseThrow(() ->
                             new RuntimeException(
-                                    "Pands To Job Order not found for uniqueId: "
+                                    "Bands To Job Order not found for uniqueId: "
                                             + exitJobOrder.getUniqueId()
                             )
                     );
@@ -246,7 +269,7 @@ public class ExitJobOrderService {
 
             double total;
 
-            if ("Square Meter".equals(exitJobOrder.getUnit())) {
+            if ("M2".equals(exitJobOrder.getUnit())) {
 
                 total =
                         (
@@ -255,7 +278,7 @@ public class ExitJobOrderService {
                                         * requestItem.getQuantity()
                         ) / 10000;
 
-            } else if ("Longitudinal meter".equals(exitJobOrder.getUnit())) {
+            } else if ("LM".equals(exitJobOrder.getUnit())) {
 
                 total =
                         (
@@ -275,14 +298,14 @@ public class ExitJobOrderService {
          */
 
             double mainTotal =
-                    Double.parseDouble(pandsToJobOrder.getMainTotal());
+                    bandsToJobOrder.getMainTotal();
 
             if (total > mainTotal) {
 
                 checkLimitResponse.setFlag(1);
                 checkLimitResponse.setMessage(
                         "Returned Number Incorrect For: "
-                                + pandsToJobOrder.getPandCode()
+                                + bandsToJobOrder.getBandCode()
                 );
 
                 return checkLimitResponse;
@@ -294,12 +317,12 @@ public class ExitJobOrderService {
          |--------------------------------------------------------------------------
          */
 
-            pandsToJobOrder.setQuantity(
-                    pandsToJobOrder.getQuantity()
+            bandsToJobOrder.setQuantity(
+                    bandsToJobOrder.getQuantity()
                             + requestItem.getQuantity()
             );
 
-            pandsToJobOrderRepository.save(pandsToJobOrder);
+            bandsToJobOrderRepository.save(bandsToJobOrder);
 
         /*
          |--------------------------------------------------------------------------
@@ -313,10 +336,9 @@ public class ExitJobOrderService {
             );
 
             exitJobOrder.setTotal(
-                    String.valueOf(
-                            Double.parseDouble(exitJobOrder.getTotal())
+                            exitJobOrder.getTotal()
                                     + Double.parseDouble(df.format(total))
-                    )
+
             );
 
             exitJobOrderRepository.save(exitJobOrder);
@@ -330,7 +352,7 @@ public class ExitJobOrderService {
             checkLimitResponse.setFlag(0);
             checkLimitResponse.setMessage(
                     "Returned Successfully For: "
-                            + pandsToJobOrder.getPandCode()
+                            + bandsToJobOrder.getBandCode()
             );
         }
 
@@ -376,27 +398,29 @@ public class ExitJobOrderService {
 //        return checkLimitResponse;
 //    }
 
+    @Transactional
     public void deleteJobOrder(Long id) {
         try {
             DecimalFormat df = new DecimalFormat("#,##0.000");
 
             ExitJobOrder jobOrder = exitJobOrderRepository.getReferenceById(id);
 //            PandsToJobOrder pandsToJobOrder = pandsToJobOrderRepository.findAllByJobOrderIdAndPandCode(jobOrder.getJobOrderId(), jobOrder.getPandCode(), jobOrder.getHeight(), jobOrder.getWidth());
-            Optional<PandsToJobOrder> pandsToJobOrder = pandsToJobOrderRepository.findByUniqueIdAndJobOrderIdAndWidthAndHeight(jobOrder.getUniqueId(), jobOrder.getJobOrderId(),jobOrder.getWidth(), jobOrder.getHeight());
+            Optional<BandsToJobOrder> bandsToJobOrder = bandsToJobOrderRepository.findByUniqueIdAndJobOrder_JobOrderNumberAndWidthAndHeight(jobOrder.getUniqueId(), jobOrder.getJobOrderId(),jobOrder.getWidth(), jobOrder.getHeight());
 
-            pandsToJobOrder.get().setQuantity(pandsToJobOrder.get().getQuantity() + jobOrder.getQuantity());
+            bandsToJobOrder.get().setQuantity(bandsToJobOrder.get().getQuantity() + jobOrder.getQuantity());
             NumberFormat format = NumberFormat.getNumberInstance(Locale.US);
-            Number number = format.parse(pandsToJobOrder.get().getTotal());
+            Number number = bandsToJobOrder.get().getTotal();
             double value = number.doubleValue();
-            double result = value + Double.parseDouble(jobOrder.getTotal());
-            pandsToJobOrder.get().setTotal(df.format(result));
+            double result = value + jobOrder.getTotal();
+            bandsToJobOrder.get().setTotal(Double.valueOf(df.format(result)));
 
             exitJobOrderRepository.delete(jobOrder);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error(e.getMessage());
         }
     }
 
+    @Transactional
     public void deleteJobOrderBySerialNumber(String serialNumber) {
         try {
             double total;
@@ -405,16 +429,16 @@ public class ExitJobOrderService {
             List<ExitJobOrder> jobOrder = exitJobOrderRepository.findBySerialNumber(serialNumber);
             for (int i = 0; i < jobOrder.size(); i++) {
 //                PandsToJobOrder pandsToJobOrder = pandsToJobOrderRepository.findAllByJobOrderIdAndPandCode(jobOrder.getJobOrderId(), jobOrder.getPandCode(), jobOrder.getHeight(), jobOrder.getWidth());
-                Optional<PandsToJobOrder> pandsToJobOrder = pandsToJobOrderRepository.findByUniqueIdAndJobOrderIdAndWidthAndHeight(jobOrder.get(i).getUniqueId(), jobOrder.get(i).getJobOrderId(),jobOrder.get(i).getWidth(),jobOrder.get(i).getHeight());
+                Optional<BandsToJobOrder> pandsToJobOrder = bandsToJobOrderRepository.findByUniqueIdAndJobOrder_JobOrderNumberAndWidthAndHeight(jobOrder.get(i).getUniqueId(), jobOrder.get(i).getJobOrderId(),jobOrder.get(i).getWidth(),jobOrder.get(i).getHeight());
 
                 pandsToJobOrder.get().setQuantity(pandsToJobOrder.get().getQuantity() + jobOrder.get(i).getQuantity());
-                pandsToJobOrder.get().setTotal(df.format(Double.parseDouble(pandsToJobOrder.get().getTotal()) + Double.parseDouble(jobOrder.get(i).getTotal())));
+                pandsToJobOrder.get().setTotal(Double.valueOf(df.format(Double.parseDouble(String.valueOf(pandsToJobOrder.get().getTotal())) + jobOrder.get(i).getTotal())));
 
                 exitJobOrderRepository.delete(jobOrder.get(i));
             }
 
         } catch (NumberFormatException e) {
-            e.printStackTrace();
+            log.error(e.getMessage());
         }
     }
 
@@ -527,7 +551,7 @@ public class ExitJobOrderService {
                 engName.setCellStyle(cellStyle);
 
                 Cell pandCode = row.createCell(3);
-                pandCode.setCellValue(pands.get(i).getPandCode());
+                pandCode.setCellValue(pands.get(i).getBandCode());
                 pandCode.setCellStyle(cellStyle);
 
                 Cell description = row.createCell(4);
@@ -603,7 +627,7 @@ public class ExitJobOrderService {
 
             System.err.println("xxxxxxxxxxxxxxxxxxxxxxx");
             System.out.println("catch");
-            e.printStackTrace();
+            log.error(e.getMessage());
         }
         return null;
     }
@@ -615,9 +639,9 @@ public class ExitJobOrderService {
             double total;
             DecimalFormat df = new DecimalFormat("#.###");
 
-            if (updatedJobOrder.getUnit().equals("Square Meter")) {
+            if (updatedJobOrder.getUnit().equals("M2")) {
                 total = (Double.parseDouble(updatedJobOrder.getHeight()) * Double.parseDouble(updatedJobOrder.getWidth()) * Double.parseDouble(String.valueOf(updatedJobOrder.getQuantity()))) / 10000;
-            } else if (updatedJobOrder.getUnit().equals("Longitudinal meter")) {
+            } else if (updatedJobOrder.getUnit().equals("LM")) {
                 total = (Double.parseDouble(updatedJobOrder.getHeight()) * Double.parseDouble(String.valueOf(updatedJobOrder.getQuantity()))) / 100;
             } else {
                 total = Double.parseDouble(String.valueOf(updatedJobOrder.getQuantity()));
@@ -645,7 +669,7 @@ public class ExitJobOrderService {
             jobOrder.get().setWidth(updatedJobOrder.getWidth());
             jobOrder.get().setRepetition(updatedJobOrder.getRepetition());
             jobOrder.get().setQuantityUsedRaws(updatedJobOrder.getQuantityUsedRaws());
-            jobOrder.get().setTotal(df.format(total));
+            jobOrder.get().setTotal(Double.valueOf(df.format(total)));
             jobOrder.get().setUnit(updatedJobOrder.getUnit());
             jobOrder.get().setQuantity(updatedJobOrder.getQuantity());
             jobOrder.get().setQuantityDelivered(updatedJobOrder.getQuantityDelivered());
@@ -657,7 +681,7 @@ public class ExitJobOrderService {
 
             return new ResponseEntity<>(jobOrder.get(), HttpStatus.OK);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error(e.getMessage());
             return new ResponseEntity<>(null, HttpStatus.BAD_REQUEST);
 
         }

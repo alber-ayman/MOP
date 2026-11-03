@@ -67,11 +67,9 @@ public class RawTypesController {
 
     @DeleteMapping("/delete/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<String> deleteRawType(@PathVariable(value = "id") Long id) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<?> deleteRawType(@PathVariable(value = "id") Long id) throws ResourceNotFoundException, SQLException {
         try {
-            rawTypeService.deleteRawType(id);
-            return new ResponseEntity<>("Deleted Successfully", HttpStatus.OK);
-
+            return  rawTypeService.deleteRawType(id);
 
         } catch (Exception e) {
             return new ResponseEntity<>("Exception", HttpStatus.BAD_REQUEST);

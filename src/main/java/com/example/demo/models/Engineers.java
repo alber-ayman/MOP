@@ -1,10 +1,13 @@
 package com.example.demo.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
+
+import java.util.List;
 
 @Data
 @Getter
@@ -23,5 +26,10 @@ public class Engineers {
     private Long id;
 
     @NotBlank
+    @Column
     private String engineerName;
+
+    @OneToMany(mappedBy = "engineer")
+    @JsonIgnore
+    private List<ProjectProfile> projectProfiles;
 }

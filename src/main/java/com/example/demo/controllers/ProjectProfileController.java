@@ -1,8 +1,8 @@
 package com.example.demo.controllers;
 
-import com.example.demo.controllers.workOrder.pandsToJobOrderController;
 import com.example.demo.models.ProjectProfile;
 import com.example.demo.service.ProjectProfileService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,15 +25,14 @@ public class ProjectProfileController {
 
     private static final Logger logger = LoggerFactory.getLogger(ProjectProfileController.class);
 
-
     @Autowired
     ProjectProfileService projectProfileService;
 
     @GetMapping("/all")
     @PreAuthorize("hasRole('USER') or hasRole('MODERATOR') or hasRole('ADMIN')")
-    public ResponseEntity<List<ProjectProfile>> getAllProjectsProfile() throws SQLException {
+    public ResponseEntity<List<ProjectProfile>> getAllProjectsProfile(HttpServletRequest request) throws SQLException {
         try {
-            return projectProfileService.getAllProjectProfiles();
+            return projectProfileService.getAllProjectProfiles(request);
         } catch (Exception e) {
             logger.error("Error while processing request getAllProjectsProfile", e);
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -65,11 +64,11 @@ public class ProjectProfileController {
     @PostMapping("/save")  // Creating Project profile
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProjectProfile> saveProject(
-            @RequestBody ProjectProfile projectProfile) throws SQLException {
+            @RequestBody ProjectProfile projectProfile , HttpServletRequest request) {
         try {
             projectProfile.setSerial(1);
             projectProfile.setJobOrderSerial(1);
-            return projectProfileService.addProjectProfile(projectProfile);
+            return projectProfileService.addProjectProfile(projectProfile, request);
         } catch (Exception e) {
             logger.error("Error while processing request saveProject", e);
             return new ResponseEntity<>(projectProfile, HttpStatus.BAD_REQUEST);
@@ -78,7 +77,7 @@ public class ProjectProfileController {
 
     @PutMapping("/update/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ProjectProfile> updateMerchant(@PathVariable(value = "id") Long id, @RequestBody ProjectProfile updatedProject) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<ProjectProfile> updateMerchant(@PathVariable(value = "id") Long id, @RequestBody ProjectProfile updatedProject) throws ResourceNotFoundException {
         try {
             return projectProfileService.updateProjectProfile(id,updatedProject);
         } catch (Exception e) {
@@ -88,7 +87,7 @@ public class ProjectProfileController {
 
     @DeleteMapping("/delete/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> deleteMerchant(@PathVariable(value = "id") Long id) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<?> deleteMerchant(@PathVariable(value = "id") Long id) throws ResourceNotFoundException {
         try {
             return projectProfileService.deleteProjectProfile(id);
         } catch (Exception e) {

@@ -5,6 +5,8 @@ import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.math.BigDecimal;
+
 @Data
 @Entity
 @Getter
@@ -23,7 +25,7 @@ public class RawTypes {
 
     private String rawTypeName;
 
-    private double number;
+    private BigDecimal number;
 //
 //    private double cost;
 

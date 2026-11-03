@@ -1,14 +1,13 @@
 package com.example.demo.service.workOrder;
 
-import com.example.demo.models.Pand;
+import com.example.demo.models.Band;
 import com.example.demo.models.PreviewJobOrder;
 import com.example.demo.repository.PreviewJobOrderRepository;
-import com.example.demo.service.pand.PandsService;
+import com.example.demo.service.pand.BandsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.annotation.RequestScope;
 
-import java.sql.SQLException;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.time.Instant;
@@ -18,53 +17,52 @@ import java.util.*;
 public class PreviewJobOrderService {
 
     @Autowired
-    PandsService pandsService;
+    BandsService bandsService;
 
     @Autowired
     PreviewJobOrderRepository previewJobOrderRepository;
 
     @RequestScope
-    public PreviewJobOrder savePreviewPandToJobOrder(PreviewJobOrder pandsToJobOrder) throws SQLException {
+    public PreviewJobOrder savePreviewBandToJobOrder(PreviewJobOrder bandsToJobOrder)  {
 
-        Pand pand = pandsService.getPandByPandCode(pandsToJobOrder.getPandCode(), pandsToJobOrder.getProjectProfileId());
+        Band band = bandsService.getBandByBandCode(bandsToJobOrder.getPandCode(), bandsToJobOrder.getProjectProfileId());
 
         double total;
         DecimalFormat df = new DecimalFormat("#.###");
 
-        if (pandsToJobOrder.getUnit().equals("Square Meter")) {
-            total = (Double.valueOf(pandsToJobOrder.getHeight()) * Double.valueOf(pandsToJobOrder.getWidth()) * Double.valueOf(pandsToJobOrder.getQuantity() * Double.valueOf(pandsToJobOrder.getRepetition()))) / 10000;
-        } else if (pandsToJobOrder.getUnit().equals("Longitudinal meter")) {
-            total = (Double.valueOf(pandsToJobOrder.getHeight()) * Double.valueOf(pandsToJobOrder.getQuantity() * Double.valueOf(pandsToJobOrder.getRepetition()))) / 100;
+        if (bandsToJobOrder.getUnit().equals("M2")) {
+            total = (Double.parseDouble(bandsToJobOrder.getHeight()) * Double.parseDouble(bandsToJobOrder.getWidth()) * (bandsToJobOrder.getQuantity() * Double.parseDouble(bandsToJobOrder.getRepetition()))) / 10000;
+        } else if (bandsToJobOrder.getUnit().equals("LM")) {
+            total = (Double.parseDouble(bandsToJobOrder.getHeight()) * (bandsToJobOrder.getQuantity() * Double.parseDouble(bandsToJobOrder.getRepetition()))) / 100;
         } else {
-            total = Double.valueOf(pandsToJobOrder.getQuantity() * Double.valueOf(pandsToJobOrder.getRepetition()));
+            total = bandsToJobOrder.getQuantity() * Double.parseDouble(bandsToJobOrder.getRepetition());
         }
 
-        if (total > pand.getRestQuantity()) {
-            pandsToJobOrder.setFlag(1);
-            pandsToJobOrder.setMessage(" Quantity Exceeds The Main Quantity In Pand: " + pand.getPandCode());
-            return pandsToJobOrder;
+        if (total > band.getRestQuantity()) {
+            bandsToJobOrder.setFlag(1);
+            bandsToJobOrder.setMessage(" Quantity Exceeds The Main Quantity In Band: " + band.getBandCode());
+            return bandsToJobOrder;
         }
 
         Date dNow = new Date();
         SimpleDateFormat ft =
                 new SimpleDateFormat("hh:mm:ss a");
-        pandsToJobOrder.setJobOrderTime(ft.format(dNow).toString());
+        bandsToJobOrder.setJobOrderTime(ft.format(dNow));
 
-        long currentTimeMillis = System.currentTimeMillis();
-        long leastSigBits = currentTimeMillis;
+        long leastSigBits = System.currentTimeMillis();
         long mostSigBits = Instant.now().getEpochSecond();
 
         UUID uuid = new UUID(mostSigBits, leastSigBits);
 
-        pandsToJobOrder.setUniqueId(uuid.toString());
-        pandsToJobOrder.setTotal(df.format(total));
-        pandsToJobOrder.setMainTotal(df.format(total));
-        pandsToJobOrder.setMainQuantity(pandsToJobOrder.getQuantity());
-        pandsToJobOrder.setQuantity(pandsToJobOrder.getQuantity() * Double.valueOf(pandsToJobOrder.getRepetition()));
+        bandsToJobOrder.setUniqueId(uuid.toString());
+        bandsToJobOrder.setTotal(df.format(total));
+        bandsToJobOrder.setMainTotal(df.format(total));
+        bandsToJobOrder.setMainQuantity(bandsToJobOrder.getQuantity());
+        bandsToJobOrder.setQuantity(bandsToJobOrder.getQuantity() * Double.parseDouble(bandsToJobOrder.getRepetition()));
 
 
-        previewJobOrderRepository.save(pandsToJobOrder);
+        previewJobOrderRepository.save(bandsToJobOrder);
 
-        return pandsToJobOrder;
+        return bandsToJobOrder;
     }
 }

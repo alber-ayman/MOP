@@ -30,4 +30,6 @@ public class Supply {
     @Column(unique = true)
     private String supplyNumber;
 
+    private boolean purchaseManager;
+
 }

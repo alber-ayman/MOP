@@ -1,7 +1,6 @@
 package com.example.demo.controllers.login;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-//import eg.com.khales.paymentgateway.helper.MsgLogging;
+import java.math.BigInteger;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -35,7 +34,6 @@ import com.example.demo.repository.login.UserRepository;
 import com.example.demo.security.jwt.JwtUtils;
 import com.example.demo.security.services.UserDetailsImpl;
 
-import java.sql.SQLException;
 import java.util.Optional;
 
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -75,7 +73,7 @@ public class AuthController {
             List<String> roles = userDetails.getAuthorities().stream()
                     .map(GrantedAuthority::getAuthority)
                     .collect(Collectors.toList());
-            Optional<User> user = userRepository.findByUsername(loginRequest.getUsername());
+            Optional<User> user = Optional.ofNullable(userRepository.findByUserName(loginRequest.getUsername()));
             return ResponseEntity.ok(new JwtResponse(jwt,
                     userDetails.getId(),
                     userDetails.getUsername(),
@@ -92,8 +90,8 @@ public class AuthController {
     public ResponseEntity<?> changePasswordUser(@Valid @RequestBody SignupRequest signUpRequest)  {
 
         try {
-            Optional<User> user = userRepository.findByUsername(signUpRequest.getUsername());
-            if (user.isPresent()) {
+            User user = userRepository.findByUserName(signUpRequest.getUsername());
+            if (user != null) {
 
 //                if(!user.get().getPassword().equals(encoder.encode(signUpRequest.getOldPassword()))){
 //                    return ResponseEntity
@@ -105,7 +103,7 @@ public class AuthController {
                             .badRequest()
                             .body(new MessageResponse("Error: Password dis-match", 1));
                 }
-                User user1 = user.get();
+                User user1 = user;
                 user1.setPassword(encoder.encode(signUpRequest.getPassword()));
                 userRepository.save(user1);
                 return ResponseEntity.ok(new MessageResponse("Password Change successfully!", 1));
@@ -123,7 +121,7 @@ public class AuthController {
     public ResponseEntity<?> registerUser(@Valid @RequestBody SignupRequest signUpRequest){
         try {
 
-            if (userRepository.existsByUsername(signUpRequest.getUsername())) {
+            if (userRepository.existsByUserName(signUpRequest.getUsername())) {
                 return ResponseEntity
                         .badRequest()
                         .body(new MessageResponse("Error: Username is already taken!", 1));
@@ -136,15 +134,12 @@ public class AuthController {
             }
 
             // Create new user's account
-            User user = new User(signUpRequest.getUsername(),
-                    signUpRequest.getEmail(),
-                    encoder.encode(signUpRequest.getPassword()), signUpRequest.getRole()
-                    , signUpRequest.isViewProject(), signUpRequest.isAddProject(), signUpRequest.isEditProject(), signUpRequest.isDeleteProject()
-                    , signUpRequest.isViewPand(), signUpRequest.isAddPand(), signUpRequest.isEditPand(), signUpRequest.isDeletePand()
-                    , signUpRequest.isViewJobOrder(), signUpRequest.isAddJobOrder(), signUpRequest.isEditJobOrder(), signUpRequest.isDeleteJobOrder()
-                    , signUpRequest.isViewExitJobOrder(), signUpRequest.isAddExitJobOrder(), signUpRequest.isEditExitJobOrder(),signUpRequest.isDeleteExitJobOrder()
-                    ,signUpRequest.isShowReports()
-                    , signUpRequest.isRecordDelivered(), signUpRequest.isAllAuth(),signUpRequest.isViewOnly(),signUpRequest.isEditUser(),signUpRequest.isManufacturingManager(),signUpRequest.isStoreManager(),signUpRequest.isPurchasingManager(), signUpRequest.isUser());
+            User user = new User(
+                    signUpRequest.getUsername(),signUpRequest.getEmail(),encoder.encode(signUpRequest.getPassword()),null
+            ,signUpRequest.isViewOnly(),signUpRequest.isEditUser(), signUpRequest.isAddExitJobOrder(), signUpRequest.isManufacturingManager()
+                    ,signUpRequest.isStoreManager(),signUpRequest.isPurchasingManager(),signUpRequest.isUser()
+                    ,signUpRequest.isDataEntry(),signUpRequest.isEngineer(),signUpRequest.isManager()
+            );
 
             Set<Role> roles = new HashSet<>();
 
@@ -152,27 +147,48 @@ public class AuthController {
                 Role adminRole = roleRepository.findByName(ERole.ROLE_ADMIN)
                         .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
                 roles.add(adminRole);
+                user.setAllAuth(true);
+                user.setRole(adminRole.getName().name());
+                user.setUserRole(BigInteger.valueOf(adminRole.getId()));
             }
             else if (signUpRequest.isManufacturingManager()){
                 Role userRole = roleRepository.findByName(ERole.ROLE_MANUFACTURING)
                         .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
                 roles.add(userRole);
+                user.setManager(true);
+                user.setRole(userRole.getName().name());
+                user.setUserRole(BigInteger.valueOf(userRole.getId()));
             }
             else if(signUpRequest.isStoreManager()){
                 Role userRole = roleRepository.findByName(ERole.ROLE_STORE)
                         .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
                 roles.add(userRole);
+                user.setManager(true);
+                user.setRole(userRole.getName().name());
+                user.setUserRole(BigInteger.valueOf(userRole.getId()));
             }
             else if (signUpRequest.isPurchasingManager()){
                 Role userRole = roleRepository.findByName(ERole.ROLE_PURCHASING)
                         .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
                 roles.add(userRole);
-            }else{
-                Role userRole = roleRepository.findByName(ERole.ROLE_USER)
+                user.setManager(true);
+                user.setRole(userRole.getName().name());
+                user.setUserRole(BigInteger.valueOf(userRole.getId()));
+            }else if (signUpRequest.isEngineer()) {
+                Role engineerRole = roleRepository.findByName(ERole.ROLE_ENGINEER)
+                        .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
+                user.setEngineer(true);
+                roles.add(engineerRole);
+                user.setRole(engineerRole.getName().name());
+                user.setUserRole(BigInteger.valueOf(engineerRole.getId()));
+            } else {
+                Role userRole = roleRepository.findByName(ERole.ROLE_DATA_ENTRY)
                         .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
                 roles.add(userRole);
-
+                user.setDataEntry(true);
                 user.setUser(true);
+                user.setRole(userRole.getName().name());
+                user.setUserRole(BigInteger.valueOf(userRole.getId()));
             };
 
             user.setRoles(roles);

@@ -1,14 +1,16 @@
 package com.example.demo.controllers.workOrder;
 
+import com.example.demo.DTO.BandToJobOrderRequestDTO;
 import com.example.demo.DTO.MarbleItemRequestDto;
+import com.example.demo.DTO.UnderFabricationAnalysisDTO;
 import com.example.demo.models.*;
 import com.example.demo.payload.CheckLimitResponse;
 import com.example.demo.payload.excel.message.ResponseMessage;
 import com.example.demo.service.ExcelFileService;
-import com.example.demo.service.workOrder.PandsToJobOrderService;
+import com.example.demo.service.workOrder.BandsToJobOrderService;
 import com.example.demo.service.workOrder.PreviewJobOrderService;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
@@ -30,13 +32,13 @@ import org.slf4j.Logger;
 @CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/pandsToJobOrder")
-public class pandsToJobOrderController {
+@Slf4j
+public class BandsToJobOrderController {
 
-    private static final Logger logger = LoggerFactory.getLogger(pandsToJobOrderController.class);
+    private static final Logger logger = LoggerFactory.getLogger(BandsToJobOrderController.class);
 
     @Autowired
-    PandsToJobOrderService pandsToJobOrderService;
-
+    BandsToJobOrderService bandsToJobOrderService;
 
     @Autowired
     ExcelFileService excelFileService;
@@ -44,28 +46,26 @@ public class pandsToJobOrderController {
     @Autowired
     PreviewJobOrderService previewJobOrderService;
 
-
     @GetMapping("/all/{id}")
     @PreAuthorize("hasRole('USER') or hasRole('Viewer') or hasRole('ADMIN')")
-    public ResponseEntity<PandsToJobOrder> getByJobOrder(@PathVariable("id") Long id) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<BandsToJobOrder> getByJobOrder(@PathVariable("id") Long id) throws ResourceNotFoundException, SQLException {
         try {
-            PandsToJobOrder pandsToJobOrders = pandsToJobOrderService.getByJobOrderId(id);
+            BandsToJobOrder bandsToJobOrders = bandsToJobOrderService.getByJobOrderId(id);
 
-            return new ResponseEntity<>(pandsToJobOrders, HttpStatus.OK);
+            return new ResponseEntity<>(bandsToJobOrders, HttpStatus.OK);
         } catch (Exception e) {
+            log.error("getByJobOrder Exception: {} ", e.getMessage());
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
     @GetMapping("/jobOrder")
     @PreAuthorize("hasRole('USER') or hasRole('Viewer') or hasRole('ADMIN')")
-    public ResponseEntity<List<PandsToJobOrder>> getByJobOrder(@RequestParam(name = "jobOrderNumber") String id) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<List<BandsToJobOrder>> getByJobOrder(@RequestParam(name = "jobOrderNumber") String id) throws ResourceNotFoundException, SQLException {
         try {
-            List<PandsToJobOrder> pandsToJobOrders = pandsToJobOrderService.getByJobOrderId(id);
-//            JobOrderParent jobOrderParent = new JobOrderParent();
-//            jobOrderParent.getPandsToJobOrderList().addAll(pandsToJobOrders);
+            List<BandsToJobOrder> bandsToJobOrders = bandsToJobOrderService.getByJobOrderId(id);
 
-            return new ResponseEntity<>(pandsToJobOrders, HttpStatus.OK);
+            return new ResponseEntity<>(bandsToJobOrders, HttpStatus.OK);
         } catch (Exception e) {
             logger.error("Error while processing request getByJobOrder", e);
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -74,9 +74,9 @@ public class pandsToJobOrderController {
 
     @GetMapping("/jobOrder/{id}")
     @PreAuthorize("hasRole('USER') or hasRole('Viewer') or hasRole('ADMIN')")
-    public ResponseEntity<List<PandsToJobOrder>> getByJobOrderId(@PathVariable(name = "id") Long id) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<List<BandsToJobOrder>> getByJobOrderId(@PathVariable(name = "id") Long id) throws ResourceNotFoundException, SQLException {
         try {
-            return pandsToJobOrderService.getAllByJobOrderId(id);
+            return bandsToJobOrderService.getAllByJobOrderId(id);
         } catch (Exception e) {
             logger.error("Error while processing request getByJobOrderId", e);
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -85,13 +85,11 @@ public class pandsToJobOrderController {
 
     @PostMapping("/jobOrder/noZeros")
     @PreAuthorize("hasRole('USER') or hasRole('Viewer') or hasRole('ADMIN')")
-    public ResponseEntity<List<PandsToJobOrder>> getByJobOrderWzNoZeros(@RequestBody UnifiedSerial unifiedSerial) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<List<BandsToJobOrder>> getByJobOrderWzNoZeros(@RequestBody UnifiedSerial unifiedSerial) throws ResourceNotFoundException, SQLException {
         try {
-            List<PandsToJobOrder> pandsToJobOrders = pandsToJobOrderService.getByJobOrderIdWzNoZeros(unifiedSerial);
-//            JobOrderParent jobOrderParent = new JobOrderParent();
-//            jobOrderParent.getPandsToJobOrderList().addAll(pandsToJobOrders);
+            List<BandsToJobOrder> bandsToJobOrders = bandsToJobOrderService.getByJobOrderIdWzNoZeros(unifiedSerial);
 
-            return new ResponseEntity<>(pandsToJobOrders, HttpStatus.OK);
+            return new ResponseEntity<>(bandsToJobOrders, HttpStatus.OK);
         } catch (Exception e) {
             logger.error("Error while processing request getByJobOrderWzNoZeros", e);
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -100,12 +98,11 @@ public class pandsToJobOrderController {
 
     @GetMapping("/projectId/{id}")
     @PreAuthorize("hasRole('USER') or hasRole('Viewer') or hasRole('ADMIN')")
-    public ResponseEntity<List<PandsToJobOrder>> getByProjectId(@PathVariable("id") Long id) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<List<BandsToJobOrder>> getByProjectId(@PathVariable("id") Long id) throws ResourceNotFoundException, SQLException {
         try {
-            System.out.println("innnnnnnnnnnn");
-            List <PandsToJobOrder> pandsToJobOrders = pandsToJobOrderService.getByProjectId(id);
+            List <BandsToJobOrder> bandsToJobOrders = bandsToJobOrderService.getByProjectId(id);
 
-            return new ResponseEntity<>(pandsToJobOrders, HttpStatus.OK);
+            return new ResponseEntity<>(bandsToJobOrders, HttpStatus.OK);
         } catch (Exception e) {
             logger.error("Error while processing request getByProjectId", e);
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -114,14 +111,13 @@ public class pandsToJobOrderController {
 
     @GetMapping("/jobOrderAndPandId/{id}/{pandId}")
     @PreAuthorize("hasRole('USER') or hasRole('Viewer') or hasRole('ADMIN')")
-    public ResponseEntity<Optional<PandsToJobOrder>> getByjobOrderAndPandId(@PathVariable("id") String id, @PathVariable("pandId") String pandId) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<Optional<BandsToJobOrder>> getByJobOrderAndBandId(@PathVariable("id") String id, @PathVariable("pandId") String bandId) throws ResourceNotFoundException, SQLException {
         try {
-            System.out.println("innnnnnnnnnnn");
-            Optional<PandsToJobOrder> pandsToJobOrders = pandsToJobOrderService.getByJobOrderAndBandId(id,pandId);
+            Optional<BandsToJobOrder> bandsToJobOrders = bandsToJobOrderService.getByJobOrderAndBandId(id,bandId);
 
-            return new ResponseEntity<>(pandsToJobOrders, HttpStatus.OK);
+            return new ResponseEntity<>(bandsToJobOrders, HttpStatus.OK);
         } catch (Exception e) {
-            logger.error("Error while processing request getByjobOrderAndPandId", e);
+            logger.error("Error while processing request getBy jobOrderAndPandaId", e);
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -129,31 +125,31 @@ public class pandsToJobOrderController {
 
     @PostMapping("/save/{flag}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<PandsToJobOrder> saveChildPand(
-            @RequestBody PandsToJobOrder pandsToJobOrder, @PathVariable(value = "flag") int flag, HttpServletRequest request) throws SQLException {
+    public ResponseEntity<?> saveChildBand(
+            @RequestBody BandToJobOrderRequestDTO bandsToJobOrder, @PathVariable(value = "flag") int flag, HttpServletRequest request) {
         try {
-            PandsToJobOrder jobOrder= pandsToJobOrderService.saveChildPand(pandsToJobOrder,flag,request);
+            BandsToJobOrder jobOrder= bandsToJobOrderService.saveChildBand(bandsToJobOrder,flag,request);
 
             return new ResponseEntity<>(jobOrder, HttpStatus.OK);
         } catch (Exception e) {
-            logger.error("Error while processing request saveChildPand", e);
-            return new ResponseEntity<>(pandsToJobOrder, HttpStatus.EXPECTATION_FAILED);
+            logger.error("Error while processing request saveChildBand", e);
+            return new ResponseEntity<>(bandsToJobOrder, HttpStatus.EXPECTATION_FAILED);
         }
     }
 
     @PostMapping("/saveToPreview")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PreviewJobOrder> saveToPreview(
-            @RequestBody PreviewJobOrder pandsToJobOrder) throws SQLException {
+            @RequestBody PreviewJobOrder bandsToJobOrder) {
         try {
-            PreviewJobOrder jobOrder= previewJobOrderService.savePreviewPandToJobOrder(pandsToJobOrder);
+            PreviewJobOrder jobOrder= previewJobOrderService.savePreviewBandToJobOrder(bandsToJobOrder);
             if(jobOrder.getFlag() == 1){
                 return new ResponseEntity<>(jobOrder, HttpStatus.OK);
             }
             return new ResponseEntity<>(jobOrder, HttpStatus.OK);
         } catch (Exception e) {
             logger.error("Error while processing request saveToPreview", e);
-            return new ResponseEntity<>(pandsToJobOrder, HttpStatus.EXPECTATION_FAILED);
+            return new ResponseEntity<>(bandsToJobOrder, HttpStatus.EXPECTATION_FAILED);
         }
     }
 
@@ -163,7 +159,7 @@ public class pandsToJobOrderController {
             @PathVariable(value = "flag") int flag
     ) throws Exception {
         // 1. Create an Excel workbook in memory
-        InputStreamResource pdfBytes = pandsToJobOrderService.previewJobOrder(projectId, flag);
+        InputStreamResource pdfBytes = bandsToJobOrderService.previewJobOrder(projectId, flag);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=converted.pdf")
@@ -173,9 +169,9 @@ public class pandsToJobOrderController {
 
     @PutMapping("/update/{id}/{flag}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<PandsToJobOrder> updateJobOrders(@PathVariable(value = "id") Long id, @RequestBody PandsToJobOrder jobOrder,@PathVariable(value = "flag") int flag,HttpServletRequest request) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<BandsToJobOrder> updateJobOrders(@PathVariable(value = "id") Long id, @RequestBody BandsToJobOrder jobOrder, @PathVariable(value = "flag") int flag, HttpServletRequest request) throws ResourceNotFoundException {
         try {
-            return pandsToJobOrderService.updateJobOrder(id,jobOrder,request);
+            return bandsToJobOrderService.updateJobOrder(id,jobOrder,request);
         } catch (Exception e) {
             logger.error("Error while processing request updateJobOrders", e);
             return new ResponseEntity<>(jobOrder, HttpStatus.BAD_REQUEST);
@@ -187,7 +183,7 @@ public class pandsToJobOrderController {
     public ResponseEntity<ResponseMessage> deleteBandsToWorkOrder(@PathVariable(value = "id") Long id,
                                                                   HttpServletRequest request) throws ResourceNotFoundException, SQLException {
         try {
-            return pandsToJobOrderService.deletePandToJobOrder(id,request);
+            return bandsToJobOrderService.deleteBandToJobOrder(id,request);
         } catch (Exception e) {
             logger.error("Error while processing request deleteBandsToWorkOrder", e);
             return new ResponseEntity<>( null , HttpStatus.BAD_REQUEST);
@@ -196,10 +192,10 @@ public class pandsToJobOrderController {
 
     @PostMapping("/return/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<CheckLimitResponse> returnJobOrders(@PathVariable(value = "id") String id,@RequestBody PandsToJobOrder jobOrderParent) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<CheckLimitResponse> returnJobOrders(@PathVariable(value = "id") String id,@RequestBody BandsToJobOrder jobOrderParent) throws ResourceNotFoundException {
         try {
 
-            CheckLimitResponse checkLimitResponse = pandsToJobOrderService.returnJobOrder(id,jobOrderParent);
+            CheckLimitResponse checkLimitResponse = bandsToJobOrderService.returnJobOrder(id,jobOrderParent);
 //            exitJobOrderService.checkQuantity();
 
             return new ResponseEntity<>(checkLimitResponse, HttpStatus.OK);
@@ -215,7 +211,7 @@ public class pandsToJobOrderController {
     @PostMapping("/generate/jobOrdersFile")
     public ResponseEntity<InputStreamResource> generateExcelToPdf(@RequestParam(name = "jobOrderNumber") String id) throws Exception {
         // 1. Create an Excel workbook in memory
-        InputStreamResource pdfBytes = pandsToJobOrderService.getPdf(id);
+        InputStreamResource pdfBytes = bandsToJobOrderService.getPdf(id);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=converted.pdf")
@@ -223,30 +219,12 @@ public class pandsToJobOrderController {
                 .body(pdfBytes);
     }
 
-
-//    @GetMapping("/generate/excelFile")
-//    public ResponseEntity<InputStreamResource> downLoadExcel(HttpServletResponse response,
-//                              @RequestParam(name = "jobOrderNumber") String id) throws SQLException, IOException {
-//        try {
-//            String filename = "";
-//            ByteArrayInputStream inputStream = null;
-//                filename = "/rest quantity" + ".xls";
-//                inputStream = excelFileService.buildPandsToJobOrderExcel(id);
-//
-//            response.setContentType("application/octet-stream");
-//            response.setHeader("Content-Disposition", "attachment; filename=" + filename);
-//            IOUtils.copy(inputStream, response.getOutputStream());
-//        } catch (Exception e) {
-//        }
-//    }
-
     @PostMapping("/generate/excelFile")
     @PreAuthorize("hasRole('USER') or hasRole('Viewer') or hasRole('ADMIN')")
-    public ResponseEntity<InputStreamResource> exitJobOrder(HttpServletResponse response,
-                                                            @RequestParam(name = "jobOrderNumber") String id) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<InputStreamResource> exitJobOrder(
+                                                            @RequestParam(name = "jobOrderNumber") String id) throws ResourceNotFoundException {
         try {
-            System.out.println("innnnnnn");
-            ByteArrayInputStream excelFile = excelFileService.buildPandsToJobOrderExcel(id);
+            ByteArrayInputStream excelFile = excelFileService.buildBandsToJobOrderExcel(id);
             HttpHeaders headers = new HttpHeaders();
             headers.add("Content-Disposition", "attachment; filename=data.xlsx");
             return ResponseEntity
@@ -261,8 +239,20 @@ public class pandsToJobOrderController {
 
     @PostMapping("/savePandToJobOrdersList")
     public ResponseEntity<?> save(@RequestBody MarbleItemRequestDto marbleItemRequestDto, HttpServletRequest request) throws SQLException {
-        List<PandsToJobOrder> pandsToJobOrders = pandsToJobOrderService.saveListJobOrderPands(marbleItemRequestDto, request);
-        return ResponseEntity.ok(pandsToJobOrders);
+        List<?> bandsToJobOrders = bandsToJobOrderService.saveListJobOrderBands(marbleItemRequestDto, request);
+        return ResponseEntity.ok(bandsToJobOrders);
+    }
+
+    @GetMapping("/underFabricationAnalysis")
+    public ResponseEntity<UnderFabricationAnalysisDTO> underFabricationAnalysis() throws ResourceNotFoundException, SQLException {
+        try {
+            UnderFabricationAnalysisDTO underFabricationAnalysis = bandsToJobOrderService.underFabricationAnalysis();
+
+            return new ResponseEntity<>(underFabricationAnalysis, HttpStatus.OK);
+        } catch (Exception e) {
+            logger.error("Error while processing request getBy jobOrderAndPandaId", e);
+            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
     }
 
 

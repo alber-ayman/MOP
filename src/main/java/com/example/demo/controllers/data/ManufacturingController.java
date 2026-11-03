@@ -69,10 +69,9 @@ public class ManufacturingController {
 
     @DeleteMapping("/delete/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<String> deleteManufacturing(@PathVariable(value = "id") Long id) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<?> deleteManufacturing(@PathVariable(value = "id") Long id) throws ResourceNotFoundException, SQLException {
         try {
-            manufacturingService.deleteManufacturing(id);
-            return new ResponseEntity<>("Deleted Successfully", HttpStatus.OK);
+            return manufacturingService.deleteManufacturing(id);
 
 
         } catch (Exception e) {

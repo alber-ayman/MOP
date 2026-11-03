@@ -69,10 +69,9 @@ public class DiscriptionController {
 
     @DeleteMapping("/delete/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<String> deleteDiscription(@PathVariable(value = "id") Long id) throws ResourceNotFoundException, SQLException {
+    public ResponseEntity<?> deleteDiscription(@PathVariable(value = "id") Long id) throws ResourceNotFoundException, SQLException {
         try {
-            discriptionService.deleteDiscription(id);
-            return new ResponseEntity<>("Deleted Successfully", HttpStatus.OK);
+            return discriptionService.deleteDiscription(id);
 
 
         } catch (Exception e) {

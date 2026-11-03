@@ -2,8 +2,9 @@ package com.example.demo.service;
 
 import com.example.demo.models.*;
 import com.example.demo.repository.ExitProcessJobOrderRepository;
+import com.example.demo.repository.JobOrderRepository;
 import com.example.demo.service.workOrder.JobOrderService;
-import com.example.demo.service.workOrder.PandsToJobOrderService;
+import com.example.demo.service.workOrder.BandsToJobOrderService;
 import com.itextpdf.text.Document;
 import com.itextpdf.text.pdf.PdfWriter;
 import org.apache.poi.ss.usermodel.*;
@@ -21,16 +22,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import static java.lang.Math.round;
+
 @Service
 public class FileService {
 
     @Autowired
-    PandsToJobOrderService pandsToJobOrderService;
+    BandsToJobOrderService bandsToJobOrderService;
     @Autowired
     ExitProcessJobOrderRepository exitProcessJobOrderRepository;
 
     @Autowired
-    JobOrderService jobOrderService;
+    JobOrderRepository jobOrderRepository;
 
     public InputStreamResource buildFile(JobOrderParent jobOrderParent) {
         try {
@@ -50,7 +53,7 @@ public class FileService {
             font2.setFontHeightInPoints((short) 14);
 
 
-            JobOrder lastJobOrder = jobOrderService.getByJobOrder(jobOrderParent.getPandsToJobOrderList().get(0).getJobOrderId());
+            Optional<JobOrder> jobOrder = jobOrderRepository.findByJobOrderNumber(jobOrderParent.getBandsToJobOrderList().getFirst().getJobOrderId());
             // Header
             Row firstRow = sheet.createRow(0);
             CellStyle headerCellStyle = workbook.createCellStyle();
@@ -77,10 +80,10 @@ public class FileService {
 
 //            firstRow.createCell(2).setCellValue("عرض فنى");
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 3, 4));
-            firstRow.createCell(3).setCellValue(jobOrderParent.getPandsToJobOrderList().get(0).getJobOrderId());
+            firstRow.createCell(3).setCellValue(jobOrder.get().getJobOrderNumber());
 
             Cell cell3 = firstRow.createCell(3);
-            cell3.setCellValue(jobOrderParent.getPandsToJobOrderList().get(0).getJobOrderId());
+            cell3.setCellValue(jobOrder.get().getJobOrderNumber());
             cell3.setCellStyle(cellStyle);
 
             firstRow.createCell(4).setCellValue("     ");
@@ -94,7 +97,7 @@ public class FileService {
             sheet.setColumnWidth(7, widthInCharacters * 256);
 //            firstRow.createCell(7).setCellValue();
             Cell cell7 = firstRow.createCell(7);
-            cell7.setCellValue(jobOrderParent.getPandsToJobOrderList().get(0).getProjectCode() + " " + jobOrderParent.getPandsToJobOrderList().get(0).getProjectName());
+            cell7.setCellValue(jobOrderParent.getBandsToJobOrderList().get(0).getProjectCode() + " " + jobOrderParent.getBandsToJobOrderList().get(0).getProjectName());
             cell7.setCellStyle(cellStyle);
 
 //            firstRow.createCell(10).setCellValue("مسلسل:");
@@ -104,7 +107,7 @@ public class FileService {
 
 
             Cell cell11 = firstRow.createCell(11);
-            cell11.setCellValue(jobOrderParent.getPandsToJobOrderList().get(0).getJobOrderId());
+            cell11.setCellValue(jobOrder.get().getJobOrderNumber());
             cell11.setCellStyle(cellStyle);
 
 
@@ -118,7 +121,7 @@ public class FileService {
             cell074.setCellStyle(cellStyle);
 
             Cell cell064 = secondRow.createCell(3);
-            cell064.setCellValue(lastJobOrder.getJobOrderDate() + " " + lastJobOrder.getJobOrderTime());
+            cell064.setCellValue(jobOrder.get().getJobOrderDate() + " " + jobOrder.get().getJobOrderTime());
             cell064.setCellStyle(cellStyle);
 
             Cell cell054 = secondRow.createCell(6);
@@ -126,7 +129,7 @@ public class FileService {
             cell054.setCellStyle(cellStyle);
 
             Cell cell044 = secondRow.createCell(7);
-            cell044.setCellValue(jobOrderParent.getPandsToJobOrderList().get(0).getInstallationArea());
+            cell044.setCellValue(jobOrderParent.getBandsToJobOrderList().get(0).getInstallationArea());
             cell044.setCellStyle(cellStyle);
 
 //            secondRow.createCell(2).setCellValue("تاريخ الاصدار");
@@ -151,7 +154,7 @@ public class FileService {
             cell036.setCellStyle(cellStyle);
 
             Cell cell037 = thirdRow.createCell(7);
-            cell037.setCellValue(jobOrderParent.getPandsToJobOrderList().get(0).getFloor());
+            cell037.setCellValue(jobOrderParent.getBandsToJobOrderList().get(0).getFloor());
             cell037.setCellStyle(cellStyle);
 
             Cell cell0371 = thirdRow.createCell(10);
@@ -227,19 +230,18 @@ public class FileService {
             int rowIdx = 6;
 
             List<String> jobOrdersByRawType = exitProcessJobOrderRepository.findDistinctUnitsByProjectCodeAndJobOrderId
-                    (jobOrderParent.getPandsToJobOrderList().get(0).getProjectCode()
-                            , jobOrderParent.getPandsToJobOrderList().get(0).getJobOrderId());
-
+                    (jobOrderParent.getBandsToJobOrderList().get(0).getProjectCode()
+                            , jobOrder.get().getJobOrderNumber());
 
 
             List<ExitProcessJobOrder> jobOrdersByThickness = new ArrayList<>();
             String addDisc = "";
 
-            for (int i = 0; i < jobOrdersByRawType.size(); i++) {
+            for (String s : jobOrdersByRawType) {
                 jobOrdersByThickness.addAll(exitProcessJobOrderRepository.findByProjectCodeAndJobOrderIdAndUnit(
-                        jobOrderParent.getPandsToJobOrderList().getFirst().getProjectCode()
-                        , jobOrderParent.getPandsToJobOrderList().getFirst().getJobOrderId()
-                        , jobOrdersByRawType.get(i)));
+                        jobOrderParent.getBandsToJobOrderList().getFirst().getProjectCode()
+                        , jobOrder.get().getJobOrderNumber()
+                        , s));
             }
             int m = 1;
             for (int i = 0; i < jobOrdersByThickness.size(); i++) {
@@ -251,8 +253,6 @@ public class FileService {
                 cellRawType.setCellValue(jobOrdersByThickness.get(i).getRawType());
                 cellRawType.setCellStyle(headerCellStyle);
 
-                System.out.println(jobOrdersByThickness.get(i).getRawType());
-                System.out.println("33333333333333333333333333");
                 Cell cellStyile = row.createCell(2);
                 cellStyile.setCellStyle(headerCellStyle);
 
@@ -265,21 +265,20 @@ public class FileService {
 
                 rowIdx++;
                 String discreption = "";
-                if (jobOrderParent.getPandsToJobOrderList().get(i).getAdditionalDescription() == null) {
+                if (jobOrderParent.getBandsToJobOrderList().get(i).getAdditionalDescription() == null) {
                     discreption = "";
                 } else {
-                    discreption = jobOrderParent.getPandsToJobOrderList().get(i).getAdditionalDescription();
+                    discreption = jobOrderParent.getBandsToJobOrderList().get(i).getAdditionalDescription();
                 }
 
                 addDisc += discreption + "\n";
-                System.out.println("5555555555555555");
 
                 Row jobOrderRow = sheet.createRow(rowIdx);
                 jobOrderRow.setHeightInPoints(20);
 
-                jobOrderRow.createCell(0).setCellValue(jobOrdersByThickness.get(i).getPandCode());
+                jobOrderRow.createCell(0).setCellValue(jobOrdersByThickness.get(i).getBandCode());
                 jobOrderRow.createCell(1).setCellValue(m);
-                System.out.println(jobOrdersByThickness.get(i).getPandCode());
+                System.out.println(jobOrdersByThickness.get(i).getBandCode());
 //                sheet.addMergedRegion(new CellRangeAddress(rowIdx, rowIdx, 2, 3));
                 Cell cellRawType2 = jobOrderRow.createCell(2);
                 cellRawType2.setCellValue(jobOrdersByThickness.get(i).getRawType());
@@ -385,8 +384,8 @@ public class FileService {
                     System.out.println(unit);
                 }
 
-                Optional<PandsToJobOrder> pandsToJobOrder = pandsToJobOrderService.getByJobOrderAndBandId(jobOrdersByThickness.get(i).getJobOrderId(), jobOrdersByThickness.get(i).getPandCode());
-                pandsToJobOrder.get().setTotal(String.valueOf(Double.parseDouble(pandsToJobOrder.get().getTotal()) - Double.parseDouble(formattedNumber)));
+                Optional<BandsToJobOrder> pandsToJobOrder = bandsToJobOrderService.getByJobOrderAndBandId(jobOrdersByThickness.get(i).getJobOrderId(), jobOrdersByThickness.get(i).getBandCode());
+                pandsToJobOrder.get().setTotal(pandsToJobOrder.get().getTotal() - Double.parseDouble(formattedNumber));
 
                 double result2 = pandsToJobOrder.get().getQuantity() - (jobOrdersByThickness.get(i).getQuantity());
                 pandsToJobOrder.get().setQuantity(result2);
@@ -450,9 +449,9 @@ public class FileService {
         return null;
     }
 
-    private List<PandsToJobOrder> getByJobOrder(String jobOrderId) {
+    private List<BandsToJobOrder> getByJobOrder(String jobOrderId) {
 
-        return pandsToJobOrderService.getByJobOrderId(jobOrderId);
+        return bandsToJobOrderService.getByJobOrderId(jobOrderId);
     }
 
     public InputStreamResource getLastJobOrder(JobOrderParent jobOrderParent) {
@@ -463,5 +462,4 @@ public class FileService {
         }
         return null;
     }
-
 }

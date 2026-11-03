@@ -17,7 +17,6 @@ import java.util.List;
 /**
  * @author Alber_Ayman
  */
-@Data
 @Entity
 @Getter
 @Setter
@@ -30,7 +29,6 @@ public class ProjectProfile implements Serializable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    //    @SequenceGenerator(sequenceName = "PROJECTPROFILE_SEQ", allocationSize = 1, name = "PROJECTPROFILE_SEQ")
     @Column(name = "ID")
     private Long id;
 
@@ -62,14 +60,28 @@ public class ProjectProfile implements Serializable {
 
     private String contractor;
 
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @JoinColumn(name = "projectProfileId")
-    @JsonIgnore
-    private List<Pand> pands;
+//    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+//    @JoinColumn(name = "projectProfileId")
+//    @JsonIgnore
+//    private List<Pand> pands;
 
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @JoinColumn(name = "projectProfileId")
+    @OneToMany(fetch = FetchType.LAZY,mappedBy = "projectProfile")
+    @JsonIgnore
+    private List<Band> bands;
+
+    @OneToMany(fetch = FetchType.LAZY,mappedBy = "projectProfile")
     @JsonIgnore
     private List<JobOrder> jobOrders;
+
+    @Column(nullable = false)
+    private Double usedMaterial = 0.0;
+
+    @Column(nullable = false)
+    private Double permittedWorkOrder = 0.0;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ENGINEERS_ID")
+    @JsonIgnore
+    private Engineers engineer;
 
 }

@@ -28,7 +28,7 @@ public class QualityForJobOrder {
     @Autowired
     ExitJobOrderRepository exitJobOrderRepository;
 
-    public ByteArrayInputStream buildReport(Long id) {
+    public InputStreamResource buildReport(Long id) {
         try {
             Workbook workbook = new XSSFWorkbook();
             Sheet sheet = workbook.createSheet("rest quantity");
@@ -150,7 +150,7 @@ public class QualityForJobOrder {
                     engName.setCellStyle(cellStyle);
 
                     Cell pandCode = row.createCell(3);
-                    pandCode.setCellValue(pand.getPandCode());
+                    pandCode.setCellValue(pand.getBandCode());
                     pandCode.setCellStyle(cellStyle);
 
                     Cell discription = row.createCell(4);
@@ -228,19 +228,15 @@ public class QualityForJobOrder {
             sheet.autoSizeColumn(13);
 
 
-            System.err.println("rrrrrrrrrrrrrrrrrrrrrrrrrrr");
             ByteArrayOutputStream fileOut = new ByteArrayOutputStream();
             workbook.write(fileOut);
             workbook.close();
 
-            System.err.println("zzzzzzzzzzzzzzzzzzzzzzzzzzzz");
-            return new ByteArrayInputStream(fileOut.toByteArray());
+            return new InputStreamResource(
+                    new ByteArrayInputStream(fileOut.toByteArray()));
 
         } catch (Exception e) {
-
-            System.err.println("xxxxxxxxxxxxxxxxxxxxxxx");
             System.out.println("catch");
-            e.printStackTrace();
         }
         return null;
     }
@@ -375,7 +371,7 @@ public class QualityForJobOrder {
 
             for (ExitJobOrder pand : pands) {
 
-                sheet.getCells().get("A" + rowIdx).putValue(pand.getPandCode());
+                sheet.getCells().get("A" + rowIdx).putValue(pand.getBandCode());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("A" + rowIdx).setStyle(shadowStyle);
                 } else {
@@ -475,8 +471,15 @@ public class QualityForJobOrder {
 
         // 4. Return the PDF as a response
         ByteArrayInputStream pdfInputStream = new ByteArrayInputStream(pdfOutputStream.toByteArray());
-        InputStreamResource resource = new InputStreamResource(pdfInputStream);
 
-        return resource;
+        return new InputStreamResource(pdfInputStream);
+    }
+
+    public InputStreamResource getReport(Long id, int fileFlag) throws Exception {
+        if(fileFlag == 1){
+            return getPdf( id);
+        }else{
+            return buildReport( id);
+        }
     }
 }

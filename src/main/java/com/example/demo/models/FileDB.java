@@ -24,8 +24,9 @@ public class FileDB {
 
     private Long pandId;
 
-    @Lob @Basic(fetch = FetchType.LAZY)
-    @Column(columnDefinition = "LONGBLOB")
+    @Lob
+    @Basic(fetch = FetchType.LAZY)
+    @Column
     private byte[] data;
 
 

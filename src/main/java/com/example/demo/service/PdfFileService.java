@@ -7,6 +7,7 @@ import com.example.demo.service.workOrder.ExitJobOrderService;
 import com.example.demo.service.workOrder.JobOrderService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.InputStreamResource;
@@ -21,9 +22,11 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Transactional
+@Slf4j
 public class PdfFileService {
 
     @Autowired
@@ -33,14 +36,17 @@ public class PdfFileService {
     JobOrderService jobOrderService;
 
     @Autowired
-    PandsRepository pandsRepository;
+    JobOrderRepository jobOrderRepository;
+
+    @Autowired
+    BandsRepository bandsRepository;
 
     @Autowired
     ProjectProfileRepository projectProfileRepository;
 
 
     @Autowired
-    PandsToJobOrderRepository pandsToJobOrderRepository;
+    BandsToJobOrderRepository bandsToJobOrderRepository;
 
     @Autowired
     ExitJobOrderService exitJobOrderService;
@@ -57,8 +63,7 @@ public class PdfFileService {
     public InputStreamResource getPdf(JobOrderParent jobOrderParent, HttpServletRequest request) {
         String unifiedSerial = "";
         try {
-            System.out.println("innnn getPDF");
-            JobOrder lastJobOrder = jobOrderService.getByJobOrder(jobOrderParent.getPandsToJobOrderList().getFirst().getJobOrderId());
+            Optional<JobOrder> jobOrder = jobOrderRepository.findByJobOrderNumber(jobOrderParent.getBandsToJobOrderList().getFirst().getJobOrderId());
             Workbook workbook = new Workbook();
             WorksheetCollection worksheets = workbook.getWorksheets();
             Worksheet sheet = worksheets.get(0);
@@ -125,7 +130,7 @@ public class PdfFileService {
 
             sheet.getCells().get("B1").putValue("WorkOrder #");
             sheet.getCells().get("B1").setStyle(discriptionStyle);
-            sheet.getCells().get("C1").putValue(jobOrderParent.getPandsToJobOrderList().getFirst().getJobOrderId());
+            sheet.getCells().get("C1").putValue(jobOrder.get().getJobOrderNumber());
             sheet.getCells().get("C1").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("B3").putValue("Created Date: ");
@@ -133,7 +138,7 @@ public class PdfFileService {
 
 //            sheet.getCells().get("C2").putValue(lastJobOrder.getJobOrderDate());
 //            sheet.getCells().get("C2").setStyle(discriptionDataStyle);
-            sheet.getCells().get("C3").putValue(lastJobOrder.getJobOrderDate() + " " + lastJobOrder.getJobOrderTime());
+            sheet.getCells().get("C3").putValue(jobOrder.get().getJobOrderDate() + " " + jobOrder.get().getJobOrderTime());
             sheet.getCells().get("C3").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("B5").putValue("Print Date");
@@ -152,13 +157,13 @@ public class PdfFileService {
             sheet.getCells().get("B7").putValue("Engineer Name");
             sheet.getCells().get("B7").setStyle(discriptionStyle);
 
-            sheet.getCells().get("C7").putValue(jobOrderParent.getPandsToJobOrderList().getFirst().getEngineerName());
+            sheet.getCells().get("C7").putValue(jobOrderParent.getBandsToJobOrderList().getFirst().getEngineerName());
             sheet.getCells().get("C7").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("D1").putValue("Project");
             sheet.getCells().get("D1").setStyle(discriptionStyle);
 
-            sheet.getCells().get("E1").putValue(jobOrderParent.getPandsToJobOrderList().getFirst().getProjectCode() + " " + jobOrderParent.getPandsToJobOrderList().getFirst().getProjectName());
+            sheet.getCells().get("E1").putValue(jobOrderParent.getBandsToJobOrderList().getFirst().getProjectCode() + " " + jobOrderParent.getBandsToJobOrderList().getFirst().getProjectName());
             sheet.getCells().get("E1").setStyle(discriptionDataStyle);
 
 //            sheet.getCells().get("E2").putValue(jobOrderParent.getPandsToJobOrderList().get(0).getProjectName());
@@ -167,16 +172,16 @@ public class PdfFileService {
             sheet.getCells().get("D3").putValue("Installation Area");
             sheet.getCells().get("D3").setStyle(discriptionStyle);
 
-            sheet.getCells().get("E3").putValue(jobOrderParent.getPandsToJobOrderList().getFirst().getInstallationArea());
+            sheet.getCells().get("E3").putValue(jobOrderParent.getBandsToJobOrderList().getFirst().getInstallationArea());
             sheet.getCells().get("E3").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("D5").putValue("Floor");
             sheet.getCells().get("D5").setStyle(discriptionStyle);
 
-            sheet.getCells().get("E5").putValue(jobOrderParent.getPandsToJobOrderList().getFirst().getFloor());
+            sheet.getCells().get("E5").putValue(jobOrderParent.getBandsToJobOrderList().getFirst().getFloor());
             sheet.getCells().get("E5").setStyle(discriptionDataStyle);
 
-            ProjectProfile projectProfile = projectProfileRepository.getById(jobOrderParent.getPandsToJobOrderList().getFirst().getProjectProfileId());
+            ProjectProfile projectProfile = projectProfileRepository.getById(jobOrderParent.getBandsToJobOrderList().getFirst().getProjectProfileId());
             sheet.getCells().get("F1").putValue("Serial:  " + projectProfile.getSerial() );
             sheet.getCells().get("F1").setStyle(discriptionDataStyle);
 
@@ -216,7 +221,7 @@ public class PdfFileService {
             sheet.getCells().get("A9").putValue("#");
             sheet.getCells().get("A9").setStyle(tableHeaderStyle);
 
-            sheet.getCells().get("B9").putValue("Pand");
+            sheet.getCells().get("B9").putValue("Band");
             sheet.getCells().get("B9").setStyle(tableHeaderStyle);
 
             sheet.getCells().get("C9").putValue("Material");
@@ -275,8 +280,8 @@ public class PdfFileService {
             int rowIdx = 11;
 
             List<String> jobOrdersByRawType = exitProcessJobOrderRepository.findDistinctUnitsByProjectCodeAndJobOrderId
-                    (jobOrderParent.getPandsToJobOrderList().getFirst().getProjectCode()
-                            , jobOrderParent.getPandsToJobOrderList().getFirst().getJobOrderId());
+                    (jobOrderParent.getBandsToJobOrderList().getFirst().getProjectCode()
+                            , jobOrder.get().getJobOrderNumber());
 
 //            unifiedSerial = jobOrdersByRawType.get(0).getUnifiedSerial();
 
@@ -297,13 +302,11 @@ public class PdfFileService {
             DecimalFormat df = new DecimalFormat("#.###");
             for (int k = 0; k < jobOrdersByRawType.size(); k++) {
                 jobOrdersByThickness.addAll(exitProcessJobOrderRepository.findByProjectCodeAndJobOrderIdAndUnit(
-                        jobOrderParent.getPandsToJobOrderList().getFirst().getProjectCode()
-                        , jobOrderParent.getPandsToJobOrderList().getFirst().getJobOrderId()
+                        jobOrderParent.getBandsToJobOrderList().getFirst().getProjectCode()
+                        , jobOrder.get().getJobOrderNumber()
                         , jobOrdersByRawType.get(k)));
-                System.out.println("jobOrdersByThickness size: " + jobOrdersByThickness.size());
-                System.out.println("out k=0");
+
                 if (k == 0) {
-                    System.out.println("innn k=0");
                     unifiedSerial = jobOrdersByThickness.getFirst().getUnifiedSerial();
 
                     sheet.getCells().get("F3").putValue(jobOrdersByThickness.getFirst().getSerialNumber());
@@ -319,21 +322,20 @@ public class PdfFileService {
                 for (; i < jobOrdersByThickness.size(); i++) {
                     System.out.println("jobOrdersByThickness" + i);
                     String discreption = "";
-                    if (jobOrderParent.getPandsToJobOrderList().get(i).getAdditionalDescription() == null) {
+                    if (jobOrderParent.getBandsToJobOrderList().get(i).getAdditionalDescription() == null) {
                         discreption = "";
                     } else {
-                        discreption = jobOrderParent.getPandsToJobOrderList().get(i).getAdditionalDescription();
+                        discreption = jobOrderParent.getBandsToJobOrderList().get(i).getAdditionalDescription();
                     }
 
                     addDisc.append(discreption).append("\n");
-                    System.out.println("5555555555555555");
 
                     sheet.getCells().get("A" + rowIdx).putValue(m);
 
                     sheet.getCells().get("A" + rowIdx).setStyle(tableHeaderStyle);
 
 
-                    sheet.getCells().get("B" + rowIdx).putValue(jobOrdersByThickness.get(i).getPandCode());
+                    sheet.getCells().get("B" + rowIdx).putValue(jobOrdersByThickness.get(i).getBandCode());
 
                     sheet.getCells().get("B" + rowIdx).setStyle(tableHeaderStyle);
 
@@ -375,21 +377,21 @@ public class PdfFileService {
                     String unit = "";
 
                     String formattedNumber = "";
-                    if (jobOrdersByThickness.get(i).getUnit().equals("Longitudinal meter")) {
+                    if (jobOrdersByThickness.get(i).getUnit().equals("LM")) {
                         result = (Double.parseDouble(jobOrdersByThickness.get(i).getHeight())) *
                                 (jobOrdersByThickness.get(i).getQuantity());
                         formattedNumber = df.format(result / 100);
-                        unit = "Longitudinal meter";
+                        unit = "LM";
 
-                    } else if (jobOrdersByThickness.get(i).getUnit().equals("Square Meter")) {
+                    } else if (jobOrdersByThickness.get(i).getUnit().equals("M2")) {
                         result = (Double.parseDouble(jobOrdersByThickness.get(i).getHeight())) *
                                 (Double.parseDouble(jobOrdersByThickness.get(i).getWidth())) *
                                 (jobOrdersByThickness.get(i).getQuantity());
                         formattedNumber = df.format(result / 10000);
-                        unit = "Square Meter";
+                        unit = "M2";
 
                     } else {
-                        unit = "Unit";
+                        unit = "NU";
                         formattedNumber = String.valueOf(jobOrdersByThickness.get(i).getQuantity());
                         sheet.getCells().get("L" + rowIdx).putValue(formattedNumber + " " + unit);
                     }
@@ -438,12 +440,12 @@ public class PdfFileService {
             sheet.getCells().get("D" + rowIdx).putValue("Project");
             sheet.getCells().get("D" + rowIdx).setStyle(discriptionStyle);
 
-            sheet.getCells().get("E" + rowIdx).putValue(jobOrderParent.getPandsToJobOrderList().getFirst().getProjectCode() + " " + jobOrderParent.getPandsToJobOrderList().getFirst().getProjectName());
+            sheet.getCells().get("E" + rowIdx).putValue(jobOrderParent.getBandsToJobOrderList().getFirst().getProjectCode() + " " + jobOrderParent.getBandsToJobOrderList().getFirst().getProjectName());
             sheet.getCells().get("E" + rowIdx).setStyle(discriptionDataStyle);
 
             sheet.getCells().get("G" + rowIdx).putValue("Work Order #");
             sheet.getCells().get("G" + rowIdx).setStyle(discriptionStyle);
-            sheet.getCells().get("H" + rowIdx).putValue(jobOrderParent.getPandsToJobOrderList().getFirst().getJobOrderId());
+            sheet.getCells().get("H" + rowIdx).putValue(jobOrder.get().getJobOrderNumber());
             sheet.getCells().get("H" + rowIdx).setStyle(discriptionDataStyle);
 
             InputStream billImageStream = new ClassPathResource("static/ORYX.jpeg").getInputStream();
@@ -484,47 +486,45 @@ public class PdfFileService {
             sheet.getCells().get("I" + rowIdx).setStyle(tableHeaderStyle);
 
 
-            List<String> pands = exitProcessJobOrderRepository.findDistinctPandCodesByProjectCodeAndJobOrderId(
-                    jobOrderParent.getPandsToJobOrderList().getFirst().getProjectCode()
-                    , jobOrderParent.getPandsToJobOrderList().getFirst().getJobOrderId());
+            List<String> bands = exitProcessJobOrderRepository.findDistinctBandCodesByProjectCodeAndJobOrderId(
+                    jobOrderParent.getBandsToJobOrderList().getFirst().getProjectCode()
+                    , jobOrder.get().getJobOrderNumber());
 
-            System.out.println("2222222222222222");
             double totalBillQuantity = 0.0;
             double billTotalPrice = 0.0;
             double totalQuantityInMeter = 0.0;
             int billSerial = 1;
-            for (String s : pands) {
+            for (String s : bands) {
 
 
-                System.out.println("pands " + i);
                 rowIdx++;
-                Pand pand = pandsRepository.findByPandCodeAndProjectProfileId(s, jobOrderParent.getPandsToJobOrderList().getFirst().getProjectProfileId());
-                System.out.println(pand.getPandCode());
+                Band band = bandsRepository.findByBandCodeAndProjectProfile(s, projectProfile);
+                System.out.println(band.getBandCode());
 
                 sheet.getCells().get("C" + rowIdx).putValue(billSerial);
 
                 sheet.getCells().get("C" + rowIdx).setStyle(tableHeaderStyle);
 
-                sheet.getCells().get("D" + rowIdx).putValue(pand.getPandCode());
+                sheet.getCells().get("D" + rowIdx).putValue(band.getBandCode());
                 sheet.getCells().get("D" + rowIdx).setStyle(tableHeaderStyle);
 
-                sheet.getCells().get("E" + rowIdx).putValue(pand.getRawType());
+                sheet.getCells().get("E" + rowIdx).putValue(band.getRawType());
                 sheet.getCells().get("E" + rowIdx).setStyle(tableHeaderStyle);
 
-                sheet.getCells().get("F" + rowIdx).putValue(pand.getUnit());
+                sheet.getCells().get("F" + rowIdx).putValue(band.getUnit());
                 sheet.getCells().get("F" + rowIdx).setStyle(tableHeaderStyle);
 
-                totalQuantityInMeter = exitProcessJobOrderRepository.sumTotalForBill(jobOrderParent.getPandsToJobOrderList().getFirst().getProjectCode()
-                        , jobOrderParent.getPandsToJobOrderList().getFirst().getJobOrderId()
-                        , pand.getPandCode());
+                totalQuantityInMeter = exitProcessJobOrderRepository.sumTotalForBill(jobOrderParent.getBandsToJobOrderList().getFirst().getProjectCode()
+                        , jobOrder.get().getJobOrderNumber()
+                        , band.getBandCode());
 
                 totalBillQuantity += totalQuantityInMeter;
                 sheet.getCells().get("G" + rowIdx).putValue(df.format(totalQuantityInMeter));
                 sheet.getCells().get("G" + rowIdx).setStyle(tableHeaderStyle);
 
-                String cost = df.format(totalQuantityInMeter * pand.getPrice());
+                String cost = df.format(totalQuantityInMeter * band.getPrice());
                 billTotalPrice += Double.parseDouble(cost);
-                sheet.getCells().get("H" + rowIdx).putValue(pand.getPrice());
+                sheet.getCells().get("H" + rowIdx).putValue(band.getPrice());
                 sheet.getCells().get("H" + rowIdx).setStyle(tableHeaderStyle);
 
                 sheet.getCells().get("I" + rowIdx).putValue(cost);
@@ -557,18 +557,18 @@ public class PdfFileService {
             ByteArrayInputStream pdfInputStream = new ByteArrayInputStream(pdfOutputStream.toByteArray());
             InputStreamResource resource = new InputStreamResource(pdfInputStream);
 
-            deductingQuantityFromPands(jobOrderParent.getPandsToJobOrderList().getFirst().getProjectCode(),jobOrderParent.getPandsToJobOrderList().getFirst().getJobOrderId());
+            deductingQuantityFromPands(jobOrderParent.getBandsToJobOrderList().getFirst().getProjectCode(),jobOrder.get().getJobOrderNumber());
 
             exitProcessJobOrderRepository.deleteAll();
 
-            changeHistoryLog.saveChange(jobOrderParent.getPandsToJobOrderList().getFirst().getJobOrderId(), jobOrderParent.getPandsToJobOrderList().toString(), jobOrderParent.getPandsToJobOrderList().toString(), "exit job order", request);
+            changeHistoryLog.saveChange(jobOrder.get().getJobOrderNumber(), jobOrderParent.getBandsToJobOrderList().toString(), jobOrderParent.getBandsToJobOrderList().toString(), "exit job order", request);
 
 
             return resource;
         } catch (Exception e) {
             exitProcessJobOrderRepository.deleteAll();
             exitJobOrderRepository.deleteByUnifiedSerial(unifiedSerial);
-            e.printStackTrace();
+            log.error(e.getMessage());
         }
         return null;
     }
@@ -621,9 +621,9 @@ public class PdfFileService {
 //                    pandsToJobOrderRepository.save(pandsToJobOrder);
 //                }
 //            }
-            pandsToJobOrderRepository.deductingQuantityFromPands(projectCode, jobOrderId);
+            bandsToJobOrderRepository.deductingQuantityFromBands(projectCode, jobOrderId);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error(e.getMessage());
         }
     }
 
@@ -1180,7 +1180,7 @@ public class PdfFileService {
                         sheet.getCells().get("A" + rowIdx).setStyle(discriptionDataStyle);
                     }
 
-                    sheet.getCells().get("B" + rowIdx).putValue(jobOrdersByThickness.get(i).getPandCode());
+                    sheet.getCells().get("B" + rowIdx).putValue(jobOrdersByThickness.get(i).getBandCode());
                     if (rowIdx % 2 != 0) {
                         sheet.getCells().get("B" + rowIdx).setStyle(shadowStyle);
                     } else {
@@ -1256,30 +1256,30 @@ public class PdfFileService {
                     String unitName = "";
                     DecimalFormat df = new DecimalFormat("#,###.000");
                     String formattedNumber = "";
-                    if (jobOrdersByThickness.get(i).getUnit().equals("Longitudinal meter")) {
-                        result = (Double.valueOf(jobOrdersByThickness.get(i).getHeight())) *
-                                (Double.valueOf(jobOrdersByThickness.get(i).getQuantity()));
+                    if (jobOrdersByThickness.get(i).getUnit().equals("LM")) {
+                        result = (Double.parseDouble(jobOrdersByThickness.get(i).getHeight())) *
+                                (jobOrdersByThickness.get(i).getQuantity());
                         formattedNumber = df.format(result / 100);
-                        unitName = "Longitudinal meter";
+                        unitName = "LM";
 //                    sheet.getCells().get("L" + rowIdx).putValue(formattedNumber);
 //                    sheet.getCells().get("M" + rowIdx).putValue(unit);
-                    } else if (jobOrdersByThickness.get(i).getUnit().equals("Square Meter")) {
-                        result = (Double.valueOf(jobOrdersByThickness.get(i).getHeight())) *
-                                (Double.valueOf(jobOrdersByThickness.get(i).getWidth())) *
-                                (Double.valueOf(jobOrdersByThickness.get(i).getQuantity()));
+                    } else if (jobOrdersByThickness.get(i).getUnit().equals("M2")) {
+                        result = (Double.parseDouble(jobOrdersByThickness.get(i).getHeight())) *
+                                (Double.parseDouble(jobOrdersByThickness.get(i).getWidth())) *
+                                (jobOrdersByThickness.get(i).getQuantity());
 //                    row.createCell(13).setCellValue((result)/10000);
                         formattedNumber = df.format(result / 10000);
-                        unit = "Square Meter";
+                        unit = "M2";
 //                    sheet.getCells().get("L" + rowIdx).putValue(formattedNumber + " " + unit);
 //                    sheet.getCells().get("L" + rowIdx).putValue(formattedNumber);
 //                    sheet.getCells().get("M" + rowIdx).putValue(unit);
                     } else {
-                        unitName = "Unit";
+                        unitName = "NU";
                         formattedNumber = String.valueOf(jobOrdersByThickness.get(i).getQuantity());
                         sheet.getCells().get("L" + rowIdx).putValue(formattedNumber + " " + unitName);
                     }
 
-                    total += Double.valueOf(formattedNumber);
+                    total += Double.parseDouble(formattedNumber);
 
                     sheet.getCells().get("L" + rowIdx).putValue(formattedNumber);
                     sheet.getCells().get("M" + rowIdx).putValue(unitName);
@@ -1292,12 +1292,6 @@ public class PdfFileService {
                         sheet.getCells().get("M" + rowIdx).setStyle(discriptionDataStyle);
                     }
 
-//                    PandsToJobOrder pandsToJobOrder = pandsToJobOrderRepository.getByUniqueId(jobOrdersByThickness.get(i).getUniqueId());
-//                    pandsToJobOrder.setTotal(String.valueOf(df.format(Double.valueOf(pandsToJobOrder.getTotal()) - Double.valueOf(formattedNumber))));
-//                    double result2 = pandsToJobOrder.getQuantity() - jobOrdersByThickness.get(i).getQuantity();
-//                    pandsToJobOrder.setQuantity(result2);
-//                sheet.getCells().get("M" + rowIdx).putValue(unit);
-//                sheet.getCells().get("M" + rowIdx).setStyle(style);
 
                     rowIdx++;
                     m++;
@@ -1334,11 +1328,10 @@ public class PdfFileService {
 
             // 4. Return the PDF as a response
             ByteArrayInputStream pdfInputStream = new ByteArrayInputStream(pdfOutputStream.toByteArray());
-            InputStreamResource resource = new InputStreamResource(pdfInputStream);
 
-            return resource;
+            return new InputStreamResource(pdfInputStream);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error(e.getMessage());
         }
         return null;
     }
@@ -1387,30 +1380,30 @@ public class PdfFileService {
         shadowStyle.setHorizontalAlignment(TextAlignmentType.CENTER);
         shadowStyle.getFont().setSize(12);
 
-        List<ExitJobOrder> pands = exitJobOrderService.getByJobOrderId(id);
+        List<ExitJobOrder> bands = exitJobOrderService.getByJobOrderId(id);
 
         sheet.getCells().get("A1").putValue("Project name: ");
         sheet.getCells().get("A1").setStyle(discriptionDataStyle);
 
-        sheet.getCells().get("B1").putValue(pands.get(0).getProjectName());
+        sheet.getCells().get("B1").putValue(bands.getFirst().getProjectName());
         sheet.getCells().get("B1").setStyle(discriptionDataStyle);
 
         sheet.getCells().get("A3").putValue("Project Code: ");
         sheet.getCells().get("A3").setStyle(discriptionDataStyle);
 
-        sheet.getCells().get("B3").putValue(pands.get(0).getProjectCode());
+        sheet.getCells().get("B3").putValue(bands.getFirst().getProjectCode());
         sheet.getCells().get("B3").setStyle(discriptionDataStyle);
 
         sheet.getCells().get("A5").putValue("job Order #");
         sheet.getCells().get("A5").setStyle(discriptionDataStyle);
 
-        sheet.getCells().get("B5").putValue(pands.get(0).getJobOrderId());
+        sheet.getCells().get("B5").putValue(bands.getFirst().getJobOrderId());
         sheet.getCells().get("B5").setStyle(discriptionDataStyle);
 
         sheet.getCells().get("D1").putValue("engineer name");
         sheet.getCells().get("D1").setStyle(discriptionDataStyle);
 
-        sheet.getCells().get("E1").putValue(pands.get(0).getEngineerName());
+        sheet.getCells().get("E1").putValue(bands.getFirst().getEngineerName());
         sheet.getCells().get("E1").setStyle(discriptionDataStyle);
 
         sheet.getCells().get("D3").putValue("Created Date");
@@ -1474,51 +1467,51 @@ public class PdfFileService {
         int rowIdx = 7;
 
 
-        for (int i = 0; i < pands.size(); i++) {
+        for (int i = 0; i < bands.size(); i++) {
 
-            sheet.getCells().get("A" + rowIdx).putValue(pands.get(i).getPandCode());
+            sheet.getCells().get("A" + rowIdx).putValue(bands.get(i).getBandCode());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("A" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("A" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            sheet.getCells().get("B" + rowIdx).putValue(pands.get(i).getDescription());
+            sheet.getCells().get("B" + rowIdx).putValue(bands.get(i).getDescription());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("B" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("B" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            sheet.getCells().get("C" + rowIdx).putValue(pands.get(i).getManufacturing());
+            sheet.getCells().get("C" + rowIdx).putValue(bands.get(i).getManufacturing());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("C" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("C" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            sheet.getCells().get("D" + rowIdx).putValue(pands.get(i).getRawType());
+            sheet.getCells().get("D" + rowIdx).putValue(bands.get(i).getRawType());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("D" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("D" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            sheet.getCells().get("E" + rowIdx).putValue(pands.get(i).getRawUsed());
+            sheet.getCells().get("E" + rowIdx).putValue(bands.get(i).getRawUsed());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("E" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("E" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            sheet.getCells().get("F" + rowIdx).putValue(pands.get(i).getFinishType());
+            sheet.getCells().get("F" + rowIdx).putValue(bands.get(i).getFinishType());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("F" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("F" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            sheet.getCells().get("G" + rowIdx).putValue(pands.get(i).getThickness());
+            sheet.getCells().get("G" + rowIdx).putValue(bands.get(i).getThickness());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("G" + rowIdx).setStyle(shadowStyle);
             } else {
@@ -1526,35 +1519,35 @@ public class PdfFileService {
             }
 
 
-            sheet.getCells().get("H" + rowIdx).putValue(pands.get(i).getHeight());
+            sheet.getCells().get("H" + rowIdx).putValue(bands.get(i).getHeight());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("H" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("H" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            sheet.getCells().get("I" + rowIdx).putValue(pands.get(i).getWidth());
+            sheet.getCells().get("I" + rowIdx).putValue(bands.get(i).getWidth());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("I" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("I" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            sheet.getCells().get("J" + rowIdx).putValue(pands.get(i).getUnit());
+            sheet.getCells().get("J" + rowIdx).putValue(bands.get(i).getUnit());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("J" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("J" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            sheet.getCells().get("K" + rowIdx).putValue(pands.get(i).getQuantity());
+            sheet.getCells().get("K" + rowIdx).putValue(bands.get(i).getQuantity());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("K" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("K" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            sheet.getCells().get("L" + rowIdx).putValue(pands.get(i).getQuantityUsedRaws());
+            sheet.getCells().get("L" + rowIdx).putValue(bands.get(i).getQuantityUsedRaws());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("L" + rowIdx).setStyle(shadowStyle);
             } else {
@@ -1583,16 +1576,15 @@ public class PdfFileService {
 
         // 4. Return the PDF as a response
         ByteArrayInputStream pdfInputStream = new ByteArrayInputStream(pdfOutputStream.toByteArray());
-        InputStreamResource resource = new InputStreamResource(pdfInputStream);
 
-        return resource;
+        return new InputStreamResource(pdfInputStream);
     }
 
     public InputStreamResource getPdfV2(String id) throws Exception {
 
         JobOrder jobOrder = jobOrderService.getByJobOrder(id);
 
-        List<PandsToJobOrder> pandsToJobOrders = pandsToJobOrderRepository.allJobOrderIdGroupByRawType(id);
+        List<BandsToJobOrder> bandsToJobOrders = bandsToJobOrderRepository.allJobOrderIdGroupByRawType(jobOrder.getId());
 
         Workbook workbook = new Workbook();
         WorksheetCollection worksheets = workbook.getWorksheets();
@@ -1639,7 +1631,7 @@ public class PdfFileService {
         sheet.getCells().get("A1").putValue("Project Name: ");
         sheet.getCells().get("A1").setStyle(discriptionDataStyle);
 
-        sheet.getCells().get("B1").putValue(pandsToJobOrders.get(0).getProjectName());
+        sheet.getCells().get("B1").putValue(bandsToJobOrders.get(0).getProjectName());
         sheet.getCells().get("B1").setStyle(discriptionDataStyle);
 
         sheet.getCells().get("A3").putValue("Project Code: ");
@@ -1723,128 +1715,37 @@ public class PdfFileService {
         shadowStyle.setHorizontalAlignment(TextAlignmentType.CENTER);
         shadowStyle.getFont().setSize(12);
 
-//        sheet.getCells().get("A9").putValue("م");
-//        sheet.getCells().get("A9").setStyle(tableHeaderStyle);
-//
-//        sheet.getCells().get("B9").putValue("كود البند");
-//        sheet.getCells().get("B9").setStyle(tableHeaderStyle);
-//
-//        sheet.getCells().get("C9").putValue("التوصيف");
-//        sheet.getCells().get("C9").setStyle(tableHeaderStyle);
-//
-//
-//        sheet.getCells().get("D9").putValue("كود التصنيع");
-//        sheet.getCells().get("D9").setStyle(tableHeaderStyle);
-//
-//
-//        sheet.getCells().get("E9").putValue("الوحدة");
-//        sheet.getCells().get("E9").setStyle(tableHeaderStyle);
-//
-//        sheet.getCells().get("F9").putValue("الخامة الفعلية");
-//        sheet.getCells().get("F9").setStyle(tableHeaderStyle);
-//
-//        sheet.getCells().get("G9").putValue("نوع التشطيب");
-//        sheet.getCells().get("G9").setStyle(tableHeaderStyle);
-//
-//        sheet.getCells().get("H9").putValue("العدد");
-//        sheet.getCells().get("H9").setStyle(tableHeaderStyle);
-//
-//        sheet.getCells().get("I9").putValue("الطول");
-//        sheet.getCells().get("I9").setStyle(tableHeaderStyle);
-//
-//        sheet.getCells().get("J9").putValue("العرض");
-//        sheet.getCells().get("J9").setStyle(tableHeaderStyle);
-//
-//        sheet.getCells().get("K9").putValue("السمك");
-//        sheet.getCells().get("K9").setStyle(tableHeaderStyle);
-//
-//        sheet.getCells().get("L9").putValue("التكرار");
-//        sheet.getCells().get("L9").setStyle(tableHeaderStyle);
-//
-//        sheet.getCells().get("M9").putValue("الاجمالى");
-//        sheet.getCells().get("M9").setStyle(tableHeaderStyle);
-
 
         DecimalFormat df = new DecimalFormat("#,###.000");
         String formattedNumber = "";
         int rowIdx = 9;
 
-        for (int i = 0; i < pandsToJobOrders.size(); i++) {
+        for (int i = 0; i < bandsToJobOrders.size(); i++) {
 
 
-            sheet.getCells().get("A" + rowIdx).putValue(pandsToJobOrders.get(i).getPandCode());
+            sheet.getCells().get("A" + rowIdx).putValue(bandsToJobOrders.get(i).getBandCode());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("A" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("A" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-//            sheet.getCells().get("B" + rowIdx).putValue(pands.get(i).getDescription());
-//            if (rowIdx % 2 != 0) {
-//                sheet.getCells().get("B" + rowIdx).setStyle(shadowStyle);
-//            } else {
-//                sheet.getCells().get("B" + rowIdx).setStyle(discriptionDataStyle);
-//            }
-//
-//            sheet.getCells().get("C" + rowIdx).putValue(pands.get(i).getManufacturing());
-//            if (rowIdx % 2 != 0) {
-//                sheet.getCells().get("C" + rowIdx).setStyle(shadowStyle);
-//            } else {
-//                sheet.getCells().get("C" + rowIdx).setStyle(discriptionDataStyle);
-//            }
-
-            sheet.getCells().get("B" + rowIdx).putValue(pandsToJobOrders.get(i).getRawType());
+            sheet.getCells().get("B" + rowIdx).putValue(bandsToJobOrders.get(i).getRawType());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("B" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("B" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            sheet.getCells().get("C" + rowIdx).putValue(pandsToJobOrders.get(i).getRawUsed());
+            sheet.getCells().get("C" + rowIdx).putValue(bandsToJobOrders.get(i).getRawUsed());
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("C" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("C" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-//            sheet.getCells().get("F" + rowIdx).putValue(pands.get(i).getFinishType());
-//            if (rowIdx % 2 != 0) {
-//                sheet.getCells().get("F" + rowIdx).setStyle(shadowStyle);
-//            } else {
-//                sheet.getCells().get("F" + rowIdx).setStyle(discriptionDataStyle);
-//            }
-//
-//            sheet.getCells().get("G" + rowIdx).putValue(pands.get(i).getThickness());
-//            if (rowIdx % 2 != 0) {
-//                sheet.getCells().get("G" + rowIdx).setStyle(shadowStyle);
-//            } else {
-//                sheet.getCells().get("G" + rowIdx).setStyle(discriptionDataStyle);
-//            }
-//
-//
-//            sheet.getCells().get("H" + rowIdx).putValue(pands.get(i).getHeight());
-//            if (rowIdx % 2 != 0) {
-//                sheet.getCells().get("H" + rowIdx).setStyle(shadowStyle);
-//            } else {
-//                sheet.getCells().get("H" + rowIdx).setStyle(discriptionDataStyle);
-//            }
-//
-//            sheet.getCells().get("I" + rowIdx).putValue(pands.get(i).getWidth());
-//            if (rowIdx % 2 != 0) {
-//                sheet.getCells().get("I" + rowIdx).setStyle(shadowStyle);
-//            } else {
-//                sheet.getCells().get("I" + rowIdx).setStyle(discriptionDataStyle);
-//            }
-//
-//            sheet.getCells().get("J" + rowIdx).putValue(pands.get(i).getUnit());
-//            if (rowIdx % 2 != 0) {
-//                sheet.getCells().get("J" + rowIdx).setStyle(shadowStyle);
-//            } else {
-//                sheet.getCells().get("J" + rowIdx).setStyle(discriptionDataStyle);
-//            }
-
             System.out.println("///////555555555555555555555/////////");
-            Double maintotal = pandsToJobOrderRepository.sumMainTotalByRawType(jobOrder.getProjectProfileId(), id, pandsToJobOrders.get(i).getRawType());
+            Double maintotal = bandsToJobOrderRepository.sumMainTotalByRawType(jobOrder.getProjectProfile().getId(), jobOrder.getId(), bandsToJobOrders.get(i).getRawType());
             if (maintotal == null) {
                 maintotal = 0.0;
             }
@@ -1856,7 +1757,7 @@ public class PdfFileService {
                 sheet.getCells().get("D" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            Double usedtotal = exitJobOrderRepository.sumTotalByRawType(jobOrder.getProjectCode(), id, pandsToJobOrders.get(i).getRawType());
+            Double usedtotal = exitJobOrderRepository.sumTotalByRawType(jobOrder.getProjectCode(), id, bandsToJobOrders.get(i).getRawType());
             if (usedtotal == null) {
                 usedtotal = 0.0;
             }
@@ -1878,19 +1779,19 @@ public class PdfFileService {
                 sheet.getCells().get("F" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            Double mainQuantity = pandsToJobOrderRepository.sumMainQuantityByRawType(jobOrder.getProjectProfileId(), id, pandsToJobOrders.get(i).getRawType());
+            Double mainQuantity = bandsToJobOrderRepository.sumMainQuantityByRawType(jobOrder.getProjectProfile().getId(), jobOrder.getId(), bandsToJobOrders.get(i).getRawType());
 
             if (mainQuantity == null) {
                 mainQuantity = 0.0;
             }
-            sheet.getCells().get("G" + rowIdx).putValue(df.format(mainQuantity * Integer.parseInt(pandsToJobOrders.get(i).getRepetition())));
+            sheet.getCells().get("G" + rowIdx).putValue(df.format(mainQuantity * bandsToJobOrders.get(i).getRepetition()));
             if (rowIdx % 2 != 0) {
                 sheet.getCells().get("G" + rowIdx).setStyle(shadowStyle);
             } else {
                 sheet.getCells().get("G" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            Double usedQuantity = exitJobOrderRepository.sumQuantityByJobOrderAndRawType(jobOrder.getProjectCode(), id, pandsToJobOrders.get(i).getRawType());
+            Double usedQuantity = exitJobOrderRepository.sumQuantityByJobOrderAndRawType(jobOrder.getProjectCode(), id, bandsToJobOrders.get(i).getRawType());
 
             if (usedQuantity == null) {
                 usedQuantity = 0.0;
@@ -1902,7 +1803,7 @@ public class PdfFileService {
                 sheet.getCells().get("H" + rowIdx).setStyle(discriptionDataStyle);
             }
 
-            Double availableQuantity = (mainQuantity * Integer.parseInt(pandsToJobOrders.get(i).getRepetition())) - usedQuantity;
+            Double availableQuantity = (mainQuantity * bandsToJobOrders.get(i).getRepetition()) - usedQuantity;
 
             sheet.getCells().get("I" + rowIdx).putValue(df.format(availableQuantity));
             if (rowIdx % 2 != 0) {

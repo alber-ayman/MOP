@@ -2,9 +2,24 @@
 <project version="4">
   <component name="RemoteRepositoriesConfiguration">
     <remote-repository>
+      <option name="id" value="AsposeJavaAPI" />
+      <option name="name" value="Aspose Java API" />
+      <option name="url" value="http://10.100.4.67:8081/repository/ef-maven/" />
+    </remote-repository>
+    <remote-repository>
       <option name="id" value="central" />
       <option name="name" value="Central Repository" />
       <option name="url" value="https://repo.maven.apache.org/maven2" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="ef-maven" />
+      <option name="name" value="ef-maven" />
+      <option name="url" value="http://10.100.4.67:8081/repository/ef-maven" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="ef-maven" />
+      <option name="name" value="ef-maven" />
+      <option name="url" value="http://10.100.4.67:8081/repository/ef-maven/" />
     </remote-repository>
     <remote-repository>
       <option name="id" value="central" />
@@ -15,6 +30,11 @@
       <option name="id" value="jboss.community" />
       <option name="name" value="JBoss Community repository" />
       <option name="url" value="https://repository.jboss.org/nexus/content/repositories/public/" />
+    </remote-repository>
+    <remote-repository>
+      <option name="id" value="central" />
+      <option name="name" value="Central Repository" />
+      <option name="url" value="http://10.100.4.67:8081/repository/ef-maven/" />
     </remote-repository>
     <remote-repository>
       <option name="id" value="AsposeJavaAPI" />

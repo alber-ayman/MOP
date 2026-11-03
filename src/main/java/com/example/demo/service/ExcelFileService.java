@@ -2,13 +2,12 @@ package com.example.demo.service;
 
 import com.example.demo.models.ExitJobOrder;
 import com.example.demo.models.JobOrder;
-import com.example.demo.models.PandsToJobOrder;
+import com.example.demo.models.BandsToJobOrder;
 import com.example.demo.models.ProjectProfile;
 import com.example.demo.repository.ExitJobOrderRepository;
 import com.example.demo.repository.JobOrderRepository;
-import com.example.demo.repository.PandsToJobOrderRepository;
+import com.example.demo.repository.BandsToJobOrderRepository;
 import com.example.demo.repository.ProjectProfileRepository;
-import org.apache.poi.ss.util.CellRangeAddress;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.apache.poi.ss.usermodel.*;
@@ -31,7 +30,7 @@ import java.util.List;
 public class ExcelFileService {
 
     @Autowired
-    PandsToJobOrderRepository pandsToJobOrderRepository;
+    BandsToJobOrderRepository bandsToJobOrderRepository;
     @Autowired
     JobOrderRepository jobOrderRepository;
 
@@ -41,7 +40,7 @@ public class ExcelFileService {
     @Autowired
     ProjectProfileRepository projectProfileRepository;
 
-    public ByteArrayInputStream buildPandsToJobOrderExcel(String id) {
+    public ByteArrayInputStream buildBandsToJobOrderExcel(String id) {
         try {
             Workbook workbook = new XSSFWorkbook();
             Sheet sheet = workbook.createSheet("quantity by unit");
@@ -62,7 +61,7 @@ public class ExcelFileService {
             cellStyleWithColor.setFillForegroundColor(IndexedColors.YELLOW.getIndex());
             cellStyleWithColor.setFillPattern(FillPatternType.SOLID_FOREGROUND);
 
-            List<PandsToJobOrder> pandsToJobOrders = pandsToJobOrderRepository.findByJobOrderId(id);
+            List<BandsToJobOrder> bandsToJobOrders = bandsToJobOrderRepository.findByJobOrder_JobOrderNumber(id);
             JobOrder jobOrder = jobOrderRepository.getByJobOrderNumber(id);
 
             Cell cell2 = firstRow.createCell(0);
@@ -78,7 +77,7 @@ public class ExcelFileService {
             cell4.setCellStyle(cellStyle);
 
             Cell cell7 = firstRow.createCell(4);
-            cell7.setCellValue(pandsToJobOrders.get(0).getInstallationArea());
+            cell7.setCellValue(bandsToJobOrders.get(0).getInstallationArea());
             cell7.setCellStyle(cellStyle);
 
             Cell cell10 = secondRow.createCell(0);
@@ -87,7 +86,7 @@ public class ExcelFileService {
 
 
             Cell cell11 = secondRow.createCell(1);
-            cell11.setCellValue(pandsToJobOrders.get(0).getJobOrderType());
+            cell11.setCellValue(bandsToJobOrders.get(0).getJobOrderType());
             cell11.setCellStyle(cellStyle);
 
 
@@ -96,7 +95,7 @@ public class ExcelFileService {
             floor.setCellStyle(cellStyle);
 
             Cell floorNum = secondRow.createCell(4);
-            floorNum.setCellValue(pandsToJobOrders.get(0).getFloor());
+            floorNum.setCellValue(bandsToJobOrders.get(0).getFloor());
             floorNum.setCellStyle(cellStyle);
 
 
@@ -105,7 +104,7 @@ public class ExcelFileService {
             projectCode.setCellStyle(cellStyle);
 
             Cell projectCodeNum = secondRow.createCell(7);
-            projectCodeNum.setCellValue(pandsToJobOrders.get(0).getProjectCode());
+            projectCodeNum.setCellValue(bandsToJobOrders.get(0).getProjectCode());
             projectCodeNum.setCellStyle(cellStyle);
 
             Cell creation = thirdRow.createCell(0);
@@ -121,7 +120,7 @@ public class ExcelFileService {
             block.setCellStyle(cellStyle);
 
             Cell blockNum = thirdRow.createCell(4);
-            blockNum.setCellValue(pandsToJobOrders.get(0).getBlockNumber());
+            blockNum.setCellValue(bandsToJobOrders.get(0).getBlockNumber());
             blockNum.setCellStyle(cellStyle);
 
             Cell eng = thirdRow.createCell(6);
@@ -129,7 +128,7 @@ public class ExcelFileService {
             eng.setCellStyle(cellStyle);
 
             Cell engName = thirdRow.createCell(7);
-            engName.setCellValue(pandsToJobOrders.get(0).getEngineerName());
+            engName.setCellValue(bandsToJobOrders.get(0).getEngineerName());
             engName.setCellStyle(cellStyle);
 
             Cell print = forthRow.createCell(0);
@@ -216,95 +215,95 @@ public class ExcelFileService {
 
             int rowIdx = 7;
 
-            List<String> units = pandsToJobOrderRepository.findDistinctUnitsByJobOrderId(id);
+            List<String> units = bandsToJobOrderRepository.findDistinctUnitsByJobOrderId(jobOrder.getId());
 
             int count = 1;
             for (String s : units) {
 
-                List<PandsToJobOrder> pands = pandsToJobOrderRepository.findByUnitAndJobOrderId(s, id);
+                List<BandsToJobOrder> bands = bandsToJobOrderRepository.findByUnitAndJobOrderId(s, jobOrder.getId());
                 double result = 0.0;
 
                 double quantityTotal = 0.0;
 
-                for (PandsToJobOrder pand : pands) {
+                for (BandsToJobOrder band : bands) {
 
                     Row row = sheet.createRow(rowIdx);
                     Cell cellRawType = row.createCell(0);
                     cellRawType.setCellValue(count);
                     cellRawType.setCellStyle(cellStyle);
 
-                    Cell pandCode = row.createCell(1);
-                    pandCode.setCellValue(pand.getPandCode());
-                    pandCode.setCellStyle(cellStyle);
+                    Cell bandCode = row.createCell(1);
+                    bandCode.setCellValue(band.getBandCode());
+                    bandCode.setCellStyle(cellStyle);
 
                     Cell additionalDescription = row.createCell(2);
-                    additionalDescription.setCellValue(pand.getAdditionalDescription());
+                    additionalDescription.setCellValue(band.getAdditionalDescription());
                     additionalDescription.setCellStyle(cellStyle);
 
                     Cell desc = row.createCell(3);
-                    desc.setCellValue(pand.getDescription());
+                    desc.setCellValue(band.getDescription());
                     desc.setCellStyle(cellStyle);
 
                     Cell manufacturing = row.createCell(4);
-                    manufacturing.setCellValue(pand.getManufacturing());
+                    manufacturing.setCellValue(band.getManufacturing());
                     manufacturing.setCellStyle(cellStyle);
 
 
                     Cell manufacturingCode = row.createCell(5);
-                    manufacturingCode.setCellValue(pand.getManufacturingCode());
+                    manufacturingCode.setCellValue(band.getManufacturingCode());
                     manufacturingCode.setCellStyle(cellStyle);
 
 
                     Cell unit = row.createCell(6);
-                    unit.setCellValue(pand.getUnit());
+                    unit.setCellValue(band.getUnit());
                     unit.setCellStyle(cellStyle);
 
                     Cell rawType = row.createCell(7);
-                    rawType.setCellValue(pand.getRawType());
+                    rawType.setCellValue(band.getRawType());
                     rawType.setCellStyle(cellStyle);
 
                     Cell finishType = row.createCell(8);
-                    finishType.setCellValue(pand.getFinishType());
+                    finishType.setCellValue(band.getFinishType());
                     finishType.setCellStyle(cellStyle);
 
                     Cell quantity = row.createCell(9);
-                    quantity.setCellValue(pand.getMainQuantity());
+                    quantity.setCellValue(band.getMainQuantity());
                     quantity.setCellStyle(cellStyle);
 
 
                     Cell height = row.createCell(10);
-                    height.setCellValue(pand.getHeight());
+                    height.setCellValue(band.getHeight());
                     height.setCellStyle(cellStyle);
 
                     Cell width = row.createCell(11);
-                    width.setCellValue(pand.getWidth());
+                    width.setCellValue(band.getWidth());
                     width.setCellStyle(cellStyle);
 
                     Cell thickness = row.createCell(12);
-                    thickness.setCellValue(pand.getThickness());
+                    thickness.setCellValue(band.getThickness());
                     thickness.setCellStyle(cellStyle);
 
                     Cell repetition = row.createCell(13);
-                    repetition.setCellValue(pand.getRepetition());
+                    repetition.setCellValue(band.getRepetition());
                     repetition.setCellStyle(cellStyle);
 
                     Cell mainTotal = row.createCell(14);
-                    mainTotal.setCellValue(pand.getMainTotal());
+                    mainTotal.setCellValue(band.getMainTotal());
                     mainTotal.setCellStyle(cellStyle);
 
                     Cell total = row.createCell(15);
-                    total.setCellValue(pand.getTotal());
+                    total.setCellValue(band.getTotal());
                     total.setCellStyle(cellStyle);
 
                     Cell quantityInPand = row.createCell(16);
-                    quantityInPand.setCellValue(pand.getQuantityInPand());
+                    quantityInPand.setCellValue(band.getQuantityInBand());
                     quantityInPand.setCellStyle(cellStyle);
 
                     rowIdx++;
 
-                    result += pand.getMainQuantity();
+                    result += band.getMainQuantity();
 
-                    quantityTotal += Double.valueOf(pand.getMainTotal());
+                    quantityTotal += Double.valueOf(band.getMainTotal());
 
                     count++;
 
@@ -509,7 +508,7 @@ public class ExcelFileService {
 
             int rowIdx = 7;
 
-            List<String> jobOrdersByRawType = exitJobOrderRepository.findDistinctPandCodes
+            List<String> jobOrdersByRawType = exitJobOrderRepository.findDistinctBandCodes
                     (allExitJobOrder.get(0).getProjectCode()
                             , allExitJobOrder.get(0).getJobOrderId()
                             , serial);
@@ -538,7 +537,7 @@ public class ExcelFileService {
                     cellRawType.setCellStyle(cellStyle);
 
                     Cell pandCode = row.createCell(1);
-                    pandCode.setCellValue(jobOrdersByThickness.get(i).getPandCode());
+                    pandCode.setCellValue(jobOrdersByThickness.get(i).getBandCode());
                     pandCode.setCellStyle(cellStyle);
 
                     Cell rawType = row.createCell(2);

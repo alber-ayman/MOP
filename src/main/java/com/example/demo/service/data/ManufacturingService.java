@@ -41,7 +41,8 @@ public class ManufacturingService {
         return new ResponseEntity<>(manufacturing,HttpStatus.OK);
     }
 
-    public void deleteManufacturing(Long id) {
+    public ResponseEntity<?> deleteManufacturing(Long id) {
         manufacturingRespository.deleteById(id);
+        return new ResponseEntity<>("Deleted Successfully", HttpStatus.OK);
     }
 }

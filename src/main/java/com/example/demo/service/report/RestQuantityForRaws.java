@@ -4,10 +4,10 @@ import com.aspose.cells.*;
 import com.aspose.cells.Color;
 import com.aspose.cells.Font;
 import com.aspose.cells.Picture;
-import com.example.demo.models.Pand;
+import com.example.demo.models.Band;
 import com.example.demo.repository.ExitJobOrderRepository;
-import com.example.demo.repository.PandsRepository;
-import com.example.demo.repository.PandsToJobOrderRepository;
+import com.example.demo.repository.BandsRepository;
+import com.example.demo.repository.BandsToJobOrderRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
@@ -28,15 +28,15 @@ import java.util.List;
 public class RestQuantityForRaws {
 
     @Autowired
-    PandsRepository pandsRepository;
+    BandsRepository bandsRepository;
 
     @Autowired
-    PandsToJobOrderRepository pandsToJobOrderRepository;
+    BandsToJobOrderRepository bandsToJobOrderRepository;
 
     @Autowired
     ExitJobOrderRepository exitJobOrderRepository;
 
-    public ByteArrayInputStream buildReport(Long id) {
+    public InputStreamResource buildReport(Long id) {
         try {
             Workbook workbook = new XSSFWorkbook();
             Sheet sheet = workbook.createSheet("rest quantity");
@@ -137,12 +137,12 @@ public class RestQuantityForRaws {
             int rowIdx = 1;
 
 
-            List<String> rawTypes = pandsRepository.getRawsPandByProjectId(id);
+            List<String> rawTypes = bandsRepository.getRawsBandByProjectId(id);
 
 
             for (int k = 0; k < rawTypes.size(); k++) {
 
-                List<Pand> pands = pandsRepository.getPandByRawType(id, rawTypes.get(k));
+                List<Band> bands = bandsRepository.getBandByRawType(id, rawTypes.get(k));
 
                 double result1 = 0.0;
                 double result2 = 0.0;
@@ -150,70 +150,70 @@ public class RestQuantityForRaws {
                 double result4 = 0.0;
                 double result5 = 0.0;
 
-                for (Pand pand : pands) {
+                for (Band band : bands) {
 
                     Row row = sheet.createRow(rowIdx);
                     Cell cellRawType = row.createCell(0);
-                    cellRawType.setCellValue(pand.getProjectName());
+                    cellRawType.setCellValue(band.getProjectName());
                     cellRawType.setCellStyle(cellStyle);
 
                     Cell projectCode = row.createCell(1);
-                    projectCode.setCellValue(pand.getProjectCode());
+                    projectCode.setCellValue(band.getProjectCode());
                     projectCode.setCellStyle(cellStyle);
 
                     Cell engName = row.createCell(2);
-                    engName.setCellValue(pand.getEngineerName());
+                    engName.setCellValue(band.getEngineerName());
                     engName.setCellStyle(cellStyle);
 
                     Cell pandCode = row.createCell(3);
-                    pandCode.setCellValue(pand.getPandCode());
+                    pandCode.setCellValue(band.getBandCode());
                     pandCode.setCellStyle(cellStyle);
 
                     Cell discription = row.createCell(4);
-                    discription.setCellValue(pand.getDescription());
+                    discription.setCellValue(band.getDescription());
                     discription.setCellStyle(cellStyle);
 
                     Cell rawType = row.createCell(5);
-                    rawType.setCellValue(pand.getRawType());
+                    rawType.setCellValue(band.getRawType());
                     rawType.setCellStyle(cellStyle);
 
                     Cell rawUsed = row.createCell(6);
-                    rawUsed.setCellValue(pand.getRawUsed());
+                    rawUsed.setCellValue(band.getRawUsed());
                     rawUsed.setCellStyle(cellStyle);
 
                     Cell finishType = row.createCell(7);
-                    finishType.setCellValue(pand.getFinishType());
+                    finishType.setCellValue(band.getFinishType());
                     finishType.setCellStyle(cellStyle);
 
                     Cell thickness = row.createCell(8);
-                    thickness.setCellValue(pand.getThickness());
+                    thickness.setCellValue(band.getThickness());
                     thickness.setCellStyle(cellStyle);
 
                     Cell height = row.createCell(9);
-                    height.setCellValue(pand.getHeight());
+                    height.setCellValue(band.getHeight());
                     height.setCellStyle(cellStyle);
 
                     Cell width = row.createCell(10);
-                    width.setCellValue(pand.getWidth());
+                    width.setCellValue(band.getWidth());
                     width.setCellStyle(cellStyle);
 
                     Cell unit = row.createCell(11);
-                    unit.setCellValue(pand.getUnit());
+                    unit.setCellValue(band.getUnit());
                     unit.setCellStyle(cellStyle);
 
                     Cell mainQuantity = row.createCell(12);
-                    mainQuantity.setCellValue(pand.getMainQuantity());
+                    mainQuantity.setCellValue(band.getMainQuantity());
                     mainQuantity.setCellStyle(cellStyle);
 
-                    result1 += pand.getMainQuantity();
+                    result1 += band.getMainQuantity();
 
                     Cell restQuantity = row.createCell(13);
-                    restQuantity.setCellValue(pand.getRestQuantity());
+                    restQuantity.setCellValue(band.getRestQuantity());
                     restQuantity.setCellStyle(cellStyle);
 
-                    result2 += pand.getRestQuantity();
+                    result2 += band.getRestQuantity();
 
-                    Double restTotalAmount = pandsToJobOrderRepository.sumMainTotalByRawTypeAndThickness(pand.getProjectProfileId(), pand.getPandCode(), pand.getRawType(), pand.getThickness());
+                    Double restTotalAmount = bandsToJobOrderRepository.sumMainTotalByRawTypeAndThickness(band.getProjectProfile().getId(), band.getBandCode(), band.getRawType(), band.getThickness());
 
                     if (restTotalAmount == null) {
                         restTotalAmount = 0.0;
@@ -225,7 +225,7 @@ public class RestQuantityForRaws {
 
                     result3 += restTotalAmount;
 
-                    Double totalAmount = exitJobOrderRepository.sumTotalByRawTypeAndThickness(pand.getProjectCode(), pand.getPandCode(), pand.getRawType(), pand.getThickness());
+                    Double totalAmount = exitJobOrderRepository.sumTotalByRawTypeAndThickness(band.getProjectCode(), band.getBandCode(), band.getRawType(), band.getThickness());
 
                     if (totalAmount == null) {
                         totalAmount = 0.0;
@@ -293,19 +293,15 @@ public class RestQuantityForRaws {
             sheet.autoSizeColumn(16);
             sheet.autoSizeColumn(17);
 
-            System.err.println("rrrrrrrrrrrrrrrrrrrrrrrrrrr");
             ByteArrayOutputStream fileOut = new ByteArrayOutputStream();
             workbook.write(fileOut);
             workbook.close();
 
-            System.err.println("zzzzzzzzzzzzzzzzzzzzzzzzzzzz");
-            return new ByteArrayInputStream(fileOut.toByteArray());
+            return new InputStreamResource(
+                    new ByteArrayInputStream(fileOut.toByteArray()));
 
         } catch (Exception e) {
-
-            System.err.println("xxxxxxxxxxxxxxxxxxxxxxx");
             System.out.println("catch");
-            e.printStackTrace();
         }
         return null;
     }
@@ -437,11 +433,11 @@ public class RestQuantityForRaws {
         int rowIdx = 7;
 
 
-        List<String> rawTypes = pandsRepository.getRawsPandByProjectId(id);
+        List<String> rawTypes = bandsRepository.getRawsBandByProjectId(id);
 
         for (String rawType : rawTypes) {
 
-            List<Pand> pands = pandsRepository.getPandByRawType(id, rawType);
+            List<Band> bands = bandsRepository.getBandByRawType(id, rawType);
 
             Double result1 = 0.0;
             Double result2 = 0.0;
@@ -449,36 +445,36 @@ public class RestQuantityForRaws {
             Double result4 = 0.0;
             Double result5 = 0.0;
 
-            for (int i = 0; i < pands.size(); i++) {
+            for (int i = 0; i < bands.size(); i++) {
 
                 if (i == 0) {
                     sheet.getCells().get("A1").putValue("Project Name");
                     sheet.getCells().get("A1").setStyle(discriptionDataStyle);
 
-                    sheet.getCells().get("B1").putValue(pands.getFirst().getProjectName());
+                    sheet.getCells().get("B1").putValue(bands.getFirst().getProjectName());
                     sheet.getCells().get("B1").setStyle(discriptionDataStyle);
 
                     sheet.getCells().get("A3").putValue("Project Code");
                     sheet.getCells().get("A3").setStyle(discriptionDataStyle);
 
-                    sheet.getCells().get("B3").putValue(pands.getFirst().getProjectCode());
+                    sheet.getCells().get("B3").putValue(bands.getFirst().getProjectCode());
                     sheet.getCells().get("B3").setStyle(discriptionDataStyle);
 
                     sheet.getCells().get("D1").putValue("Engineer Name");
                     sheet.getCells().get("D1").setStyle(discriptionDataStyle);
 
-                    sheet.getCells().get("F1").putValue(pands.getFirst().getEngineerName());
+                    sheet.getCells().get("F1").putValue(bands.getFirst().getEngineerName());
                     sheet.getCells().get("F1").setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("A" + rowIdx).putValue(pands.get(i).getPandCode());
+                sheet.getCells().get("A" + rowIdx).putValue(bands.get(i).getBandCode());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("A" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("A" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("B" + rowIdx).putValue(pands.get(i).getDescription());
+                sheet.getCells().get("B" + rowIdx).putValue(bands.get(i).getDescription());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("B" + rowIdx).setStyle(shadowStyle);
                 } else {
@@ -486,7 +482,7 @@ public class RestQuantityForRaws {
                 }
 
 
-                sheet.getCells().get("C" + rowIdx).putValue(pands.get(i).getRawType());
+                sheet.getCells().get("C" + rowIdx).putValue(bands.get(i).getRawType());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("C" + rowIdx).setStyle(shadowStyle);
                 } else {
@@ -500,14 +496,14 @@ public class RestQuantityForRaws {
 //                    sheet.getCells().get("D" + rowIdx).setStyle(discriptionDataStyle);
 //                }
 
-                sheet.getCells().get("D" + rowIdx).putValue(pands.get(i).getFinishType());
+                sheet.getCells().get("D" + rowIdx).putValue(bands.get(i).getFinishType());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("D" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("D" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("E" + rowIdx).putValue(pands.get(i).getThickness());
+                sheet.getCells().get("E" + rowIdx).putValue(bands.get(i).getThickness());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("E" + rowIdx).setStyle(shadowStyle);
                 } else {
@@ -529,32 +525,32 @@ public class RestQuantityForRaws {
 //                    sheet.getCells().get("G" + rowIdx).setStyle(discriptionDataStyle);
 //                }
 
-                sheet.getCells().get("F" + rowIdx).putValue(pands.get(i).getUnit());
+                sheet.getCells().get("F" + rowIdx).putValue(bands.get(i).getUnit());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("F" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("F" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("G" + rowIdx).putValue(pands.get(i).getTotalQuantity());
+                sheet.getCells().get("G" + rowIdx).putValue(bands.get(i).getTotalQuantity());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("G" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("G" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                result1 += pands.get(i).getTotalQuantity();
+                result1 += bands.get(i).getTotalQuantity();
 
-                sheet.getCells().get("H" + rowIdx).putValue(pands.get(i).getRestQuantity());
+                sheet.getCells().get("H" + rowIdx).putValue(bands.get(i).getRestQuantity());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("H" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("H" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                result2 += pands.get(i).getRestQuantity();
+                result2 += bands.get(i).getRestQuantity();
 
-                Double restTotalAmount = pandsToJobOrderRepository.sumMainTotalByRawTypeAndThickness(pands.get(i).getProjectProfileId(), pands.get(i).getPandCode(), pands.get(i).getRawType(), pands.get(i).getThickness());
+                Double restTotalAmount = bandsToJobOrderRepository.sumMainTotalByRawTypeAndThickness(bands.get(i).getProjectProfile().getId(), bands.get(i).getBandCode(), bands.get(i).getRawType(), bands.get(i).getThickness());
 
                 if (restTotalAmount == null) {
                     restTotalAmount = 0.0;
@@ -569,7 +565,7 @@ public class RestQuantityForRaws {
 
                 result3 += restTotalAmount;
 
-                Double totalAmount = exitJobOrderRepository.sumTotalByRawTypeAndThickness(pands.get(i).getProjectCode(), pands.get(i).getPandCode(), pands.get(i).getRawType(), pands.get(i).getThickness());
+                Double totalAmount = exitJobOrderRepository.sumTotalByRawTypeAndThickness(bands.get(i).getProjectCode(), bands.get(i).getBandCode(), bands.get(i).getRawType(), bands.get(i).getThickness());
 
                 if (totalAmount == null) {
                     totalAmount = 0.0;
@@ -647,5 +643,13 @@ public class RestQuantityForRaws {
         ByteArrayInputStream pdfInputStream = new ByteArrayInputStream(pdfOutputStream.toByteArray());
 
         return new InputStreamResource(pdfInputStream);
+    }
+
+    public InputStreamResource getReport(Long id, int fileFlag) throws Exception {
+        if(fileFlag == 1){
+            return getPdf( id);
+        }else{
+            return buildReport( id);
+        }
     }
 }

@@ -2,6 +2,7 @@ package com.example.demo.controllers.store;
 
 import com.example.demo.models.ExportSupply;
 import com.example.demo.models.Supply;
+import com.example.demo.models.SupplyDetails;
 import com.example.demo.service.store.ExportSuppliesService;
 import com.example.demo.service.store.SuppliesService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -55,6 +56,19 @@ public class SupplyController {
         }
     }
 
+    @PostMapping("/bySupplyNumber")
+    @PreAuthorize("hasRole('USER') or hasRole('Viewer') or hasRole('ADMIN')")
+    public ResponseEntity<Supply> bySupplyNumber(@RequestParam("supplyNumber") String supplyNumber) throws ResourceNotFoundException, SQLException {
+        try {
+            Supply supply = supplyService.getSupplyBySupplyNumber(supplyNumber);
+
+            return new ResponseEntity<>(supply, HttpStatus.OK);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
     @PostMapping("/save")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Supply> saveSupply(
@@ -66,6 +80,16 @@ public class SupplyController {
             e.printStackTrace();
             return new ResponseEntity<>(supply, HttpStatus.BAD_REQUEST);
         }
+    }
+
+    @GetMapping("/getPendingSupplies")
+    public ResponseEntity<List<Supply>> getPendingSupplies() {
+        return supplyService.getPendingSupplies();
+    }
+
+    @PostMapping("/finishSupply")
+    public ResponseEntity<?> finishSupply(@RequestParam(name = "supplyNumber") String supplyNumber) {
+        return new ResponseEntity<>(supplyService.finishSupply(supplyNumber), HttpStatus.OK);
     }
 
     @GetMapping("/exportSupply/all")
@@ -104,4 +128,5 @@ public class SupplyController {
             return new ResponseEntity<>(supply, HttpStatus.BAD_REQUEST);
         }
     }
+
 }

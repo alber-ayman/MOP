@@ -1,6 +1,6 @@
 package com.example.demo.repository;
 
-import com.example.demo.models.PandsToJobOrder;
+import com.example.demo.models.BandsToJobOrder;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.jdbc.core.simple.SimpleJdbcCall;
@@ -21,7 +21,7 @@ public class JobOrderProcedureRepository {
         //   lacks permission to read INFORMATION_SCHEMA (common in locked-down prod DBs)
     }
 
-    public ProcedureResult updateJobOrder(Long id, PandsToJobOrder updatedJobOrder, String changedBy) {
+    public ProcedureResult updateJobOrder(Long id, BandsToJobOrder updatedJobOrder, String changedBy) {
 
         SqlParameterSource in = new MapSqlParameterSource()
                 .addValue("p_id", updatedJobOrder.getId())
@@ -30,7 +30,7 @@ public class JobOrderProcedureRepository {
                 .addValue("p_engineer_name", updatedJobOrder.getEngineerName())
                 .addValue("p_job_order_type", updatedJobOrder.getJobOrderType())
                 .addValue("p_manufacturing_code", updatedJobOrder.getManufacturingCode())
-                .addValue("p_pand_code", updatedJobOrder.getPandCode())
+                .addValue("p_pand_code", updatedJobOrder.getBandCode())
                 .addValue("p_description", updatedJobOrder.getDescription())
                 .addValue("p_manufacturing", updatedJobOrder.getManufacturing())
                 .addValue("p_raw_type", updatedJobOrder.getRawType())

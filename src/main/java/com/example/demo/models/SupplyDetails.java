@@ -67,4 +67,6 @@ public class SupplyDetails {
 
     private String responseMessage;
 
+
+
 }

@@ -1,7 +1,7 @@
 package com.example.demo;
 
-import com.example.demo.models.Pand;
-import com.example.demo.repository.PandsRepository;
+import com.example.demo.models.Band;
+import com.example.demo.repository.BandsRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,22 +13,22 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 public class PandRepositoryTest {
 
     @Autowired
-    PandsRepository pandsRepository;
+    BandsRepository bandsRepository;
 
     @Test
     public void pandRepositorySave(){
 
         //Arrange
-        Pand pand = Pand.builder()
-                .pandCode("PN001").mainQuantity(1000)
+        Band band = Band.builder()
+                .bandCode("PN001").mainQuantity(1000)
                 .height("2").width("2").build();
 
         //Act
-        Pand savedPand = pandsRepository.save(pand);
+        Band savedBand = bandsRepository.save(band);
 
         //Assert
-        Assertions.assertThat(savedPand).isNotNull();
-        Assertions.assertThat(savedPand.getId()).isGreaterThan(0);
+        Assertions.assertThat(savedBand).isNotNull();
+        Assertions.assertThat(savedBand.getId()).isGreaterThan(0);
     }
 
 }

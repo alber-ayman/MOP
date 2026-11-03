@@ -1,12 +1,12 @@
 package com.example.demo.models;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
 
-@Data
 @Entity
 @Getter
 @Setter
@@ -15,8 +15,8 @@ import org.hibernate.annotations.DynamicUpdate;
 @AllArgsConstructor
 @DynamicInsert
 @DynamicUpdate
-@Table(name = "PAND")
-public class Pand {
+@Table(name = "BAND")
+public class Band {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -24,15 +24,13 @@ public class Pand {
     @Column(name = "ID")
     private Long id;
 
-    private String pandCode;
+    private String bandCode;
 
     private String projectCode;
 
     private String projectName;
 
     private String engineerName;
-
-    private Long projectProfileId;
 
     private String description;
 
@@ -84,8 +82,11 @@ public class Pand {
 
     private String manufacturing;
 
-    @Lob
-    @Column(columnDefinition = "LONGBLOB")
+    @Column(name = "image")
     private byte[] image;
 
+    @ManyToOne( fetch = FetchType.LAZY)
+    @JoinColumn(name = "PROJECT_PROFILE_ID")
+    @JsonIgnore
+    private ProjectProfile projectProfile;
 }

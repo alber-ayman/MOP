@@ -73,14 +73,14 @@ public interface ExitJobOrderRepository extends JpaRepository<ExitJobOrder, Long
      */
 
     @Query("""
-            SELECT DISTINCT e.pandCode
+            SELECT DISTINCT e.bandCode
             FROM ExitJobOrder e
             WHERE e.projectCode = :projectCode
             AND e.jobOrderId = :jobOrderId
             AND e.serialNumber = :serialNumber
-            ORDER BY e.pandCode
+            ORDER BY e.bandCode
             """)
-    List<String> findDistinctPandCodes(
+    List<String> findDistinctBandCodes(
             @Param("projectCode") String projectCode,
             @Param("jobOrderId") String jobOrderId,
             @Param("serialNumber") String serialNumber
@@ -174,26 +174,26 @@ public interface ExitJobOrderRepository extends JpaRepository<ExitJobOrder, Long
             SELECT COALESCE(SUM(e.total), 0)
             FROM ExitJobOrder e
             WHERE e.projectCode = :projectCode
-            AND e.pandCode = :pandCode
+            AND e.bandCode = :bandCode
             AND e.returnFlag IS FALSE
             """)
-    Double sumTotalByPandCode(
+    Double sumTotalByBandCode(
             @Param("projectCode") String projectCode,
-            @Param("pandCode") String pandCode
+            @Param("bandCode") String bandCode
     );
 
     @Query("""
             SELECT COALESCE(SUM(e.total), 0)
             FROM ExitJobOrder e
             WHERE e.projectCode = :projectCode
-            AND e.pandCode = :pandCode
+            AND e.bandCode = :bandCode
             AND e.rawType = :rawType
             AND e.thickness = :thickness
             AND e.returnFlag IS FALSE
             """)
     Double sumTotalByRawTypeAndThickness(
             @Param("projectCode") String projectCode,
-            @Param("pandCode") String pandCode,
+            @Param("bandCode") String bandCode,
             @Param("rawType") String rawType,
             @Param("thickness") String thickness
     );
@@ -215,13 +215,13 @@ public interface ExitJobOrderRepository extends JpaRepository<ExitJobOrder, Long
             SELECT COALESCE(SUM(e.total), 0)
             FROM ExitJobOrder e
             WHERE e.projectCode = :projectCode
-            AND e.pandCode = :pandCode
+            AND e.bandCode = :bandCode
             AND e.jobOrderId = :jobOrderId
             AND e.returnFlag IS FALSE
             """)
-    Double sumTotalByJobOrderAndPand(
+    Double sumTotalByJobOrderAndBand(
             @Param("projectCode") String projectCode,
-            @Param("pandCode") String pandCode,
+            @Param("bandCode") String bandCode,
             @Param("jobOrderId") String jobOrderId
     );
 
@@ -272,4 +272,12 @@ public interface ExitJobOrderRepository extends JpaRepository<ExitJobOrder, Long
             @Param("projectCode") String projectCode,
             @Param("jobOrderId") String jobOrderId
     );
+
+    @Query("""
+            SELECT COALESCE(SUM(e.quantity), 0)
+            FROM ExitJobOrder e
+            WHERE e.projectProfileId = :projectCode
+            """)
+    Double sumQuantityByProject(
+            @Param("projectCode") Long projectCode);
 }

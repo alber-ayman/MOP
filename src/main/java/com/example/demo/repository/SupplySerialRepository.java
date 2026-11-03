@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface SupplySerialRepository extends JpaRepository<SupplySerial, Long> {
 
-    @Query("SELECT MAX(o.importSerial) FROM SupplySerial o")
+    @Query("SELECT COALESCE(MAX(s.importSerial), 0) FROM SupplySerial s")
     Integer findMaxImportSerial();
 
     @Query("SELECT MAX(o.exportSerial) FROM SupplySerial o")

@@ -6,10 +6,10 @@ import com.aspose.cells.Font;
 import com.aspose.cells.Picture;
 import com.example.demo.models.*;
 import com.example.demo.repository.ExitJobOrderRepository;
-import com.example.demo.repository.PandsToJobOrderRepository;
+import com.example.demo.repository.BandsToJobOrderRepository;
 import com.example.demo.service.workOrder.JobOrderService;
 import com.example.demo.service.ProjectProfileService;
-import com.example.demo.service.pand.PandsService;
+import com.example.demo.service.pand.BandsService;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
@@ -34,18 +34,18 @@ public class RestQuantityForJobOrders {
     ProjectProfileService projectProfileService;
 
     @Autowired
-    PandsService pandsService;
+    BandsService bandsService;
 
     @Autowired
     JobOrderService jobOrderService;
 
     @Autowired
-    PandsToJobOrderRepository pandsToJobOrderRepository;
+    BandsToJobOrderRepository bandsToJobOrderRepository;
 
     @Autowired
     ExitJobOrderRepository exitJobOrderRepository;
 
-    public ByteArrayInputStream buildReport(Long id) {
+    public InputStreamResource buildReport(Long id) {
         try {
             Workbook workbook = new XSSFWorkbook();
             Sheet sheet = workbook.createSheet("rest quantity");
@@ -146,46 +146,46 @@ public class RestQuantityForJobOrders {
 
             int rowIdx = 1;
 
-            List<Pand> pands = pandsService.getPandByProjectId(id);
+            List<Band> bands = bandsService.getBandByProjectId(id);
 
-            for (Pand pand : pands) {
+            for (Band band : bands) {
 
                 Row row = sheet.createRow(rowIdx);
                 Cell cellRawType = row.createCell(0);
-                cellRawType.setCellValue(pand.getProjectName());
+                cellRawType.setCellValue(band.getProjectName());
                 cellRawType.setCellStyle(cellStyle);
 
                 Cell projectCode = row.createCell(1);
-                projectCode.setCellValue(pand.getProjectCode());
+                projectCode.setCellValue(band.getProjectCode());
                 projectCode.setCellStyle(cellStyle);
 
                 Cell engName = row.createCell(2);
-                engName.setCellValue(pand.getEngineerName());
+                engName.setCellValue(band.getEngineerName());
                 engName.setCellStyle(cellStyle);
 
                 Cell pandCode = row.createCell(3);
-                pandCode.setCellValue(pand.getPandCode());
+                pandCode.setCellValue(band.getBandCode());
                 pandCode.setCellStyle(cellStyle);
 
                 Cell discription = row.createCell(4);
-                discription.setCellValue(pand.getDescription());
+                discription.setCellValue(band.getDescription());
                 discription.setCellStyle(cellStyle);
 
 
                 Cell rawType = row.createCell(5);
-                rawType.setCellValue(pand.getRawType());
+                rawType.setCellValue(band.getRawType());
                 rawType.setCellStyle(cellStyle);
 
                 Cell rawUsed = row.createCell(6);
-                rawUsed.setCellValue(pand.getRawUsed());
+                rawUsed.setCellValue(band.getRawUsed());
                 rawUsed.setCellStyle(cellStyle);
 
                 Cell finishType = row.createCell(7);
-                finishType.setCellValue(pand.getFinishType());
+                finishType.setCellValue(band.getFinishType());
                 finishType.setCellStyle(cellStyle);
 
                 Cell thickness = row.createCell(8);
-                thickness.setCellValue(pand.getThickness());
+                thickness.setCellValue(band.getThickness());
                 thickness.setCellStyle(cellStyle);
 
 //                Cell height = row.createCell(9);
@@ -197,15 +197,15 @@ public class RestQuantityForJobOrders {
 //                width.setCellStyle(cellStyle);
 
                 Cell unit = row.createCell(9);
-                unit.setCellValue(pand.getUnit());
+                unit.setCellValue(band.getUnit());
                 unit.setCellStyle(cellStyle);
 
                 Cell total = row.createCell(10);
-                total.setCellValue(pand.getMainQuantity());
+                total.setCellValue(band.getMainQuantity());
                 total.setCellStyle(cellStyle);
 
-                Double totalAmount = exitJobOrderRepository.sumTotalByPandCode(pand.getProjectCode(), pand.getPandCode());
-                Double restTotalAmount = pandsToJobOrderRepository.sumMainTotalByPandCode(pand.getProjectProfileId(), pand.getPandCode());
+                Double totalAmount = exitJobOrderRepository.sumTotalByBandCode(band.getProjectCode(), band.getBandCode());
+                Double restTotalAmount = bandsToJobOrderRepository.sumMainTotalByBandCode(band.getProjectProfile().getId(), band.getBandCode());
 
                 if (totalAmount == null) {
                     totalAmount = 0.0;
@@ -216,7 +216,7 @@ public class RestQuantityForJobOrders {
                 }
 
                 Cell quantity = row.createCell(11);
-                quantity.setCellValue(pand.getTotalQuantity() - restTotalAmount);
+                quantity.setCellValue(band.getTotalQuantity() - restTotalAmount);
                 quantity.setCellStyle(cellStyle);
 
                 Cell totalQuantity = row.createCell(12);
@@ -237,19 +237,16 @@ public class RestQuantityForJobOrders {
 
             }
 
-            System.err.println("rrrrrrrrrrrrrrrrrrrrrrrrrrr");
             ByteArrayOutputStream fileOut = new ByteArrayOutputStream();
             workbook.write(fileOut);
             workbook.close();
 
-            System.err.println("zzzzzzzzzzzzzzzzzzzzzzzzzzzz");
-            return new ByteArrayInputStream(fileOut.toByteArray());
+            return new InputStreamResource(
+                    new ByteArrayInputStream(fileOut.toByteArray()));
 
         } catch (Exception e) {
 
-            System.err.println("xxxxxxxxxxxxxxxxxxxxxxx");
             System.out.println("catch");
-            e.printStackTrace();
         }
         return null;
     }
@@ -309,20 +306,20 @@ public class RestQuantityForJobOrders {
         discriptionDataStyle.setVerticalAlignment(TextAlignmentType.CENTER);
         discriptionDataStyle.getFont().setSize(11);
 
-        List<Pand> pands = pandsService.getPandByProjectId(id);
+        List<Band> bands = bandsService.getBandByProjectId(id);
 
-        if (!pands.isEmpty()) {
+        if (!bands.isEmpty()) {
 
             sheet.getCells().get("A1").putValue("Project Name: ");
             sheet.getCells().get("A1").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("B1").putValue(pands.getFirst().getProjectName());
+            sheet.getCells().get("B1").putValue(bands.getFirst().getProjectName());
             sheet.getCells().get("B1").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("A3").putValue("Project Code: ");
             sheet.getCells().get("A3").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("B3").putValue(pands.getFirst().getProjectCode());
+            sheet.getCells().get("B3").putValue(bands.getFirst().getProjectCode());
             sheet.getCells().get("B3").setStyle(discriptionDataStyle);
 
             sheet.getCells().get("D1").putValue("Engineer name: ");
@@ -331,7 +328,7 @@ public class RestQuantityForJobOrders {
             sheet.getCells().get("E1").putValue("");
             sheet.getCells().get("E1").setStyle(discriptionDataStyle);
 
-            sheet.getCells().get("F1").putValue(pands.getFirst().getEngineerName());
+            sheet.getCells().get("F1").putValue(bands.getFirst().getEngineerName());
             sheet.getCells().get("F1").setStyle(discriptionDataStyle);
 
 
@@ -416,9 +413,9 @@ public class RestQuantityForJobOrders {
             int rowIdx = 7;
 
 
-            for (Pand pand : pands) {
+            for (Band band : bands) {
 
-                sheet.getCells().get("A" + rowIdx).putValue(pand.getPandCode());
+                sheet.getCells().get("A" + rowIdx).putValue(band.getBandCode());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("A" + rowIdx).setStyle(shadowStyle);
                 } else {
@@ -426,7 +423,7 @@ public class RestQuantityForJobOrders {
                 }
 
 
-                sheet.getCells().get("B" + rowIdx).putValue(pand.getDescription());
+                sheet.getCells().get("B" + rowIdx).putValue(band.getDescription());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("B" + rowIdx).setStyle(shadowStyle);
                 } else {
@@ -434,7 +431,7 @@ public class RestQuantityForJobOrders {
                 }
 
 
-                sheet.getCells().get("C" + rowIdx).putValue(pand.getRawType());
+                sheet.getCells().get("C" + rowIdx).putValue(band.getRawType());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("C" + rowIdx).setStyle(shadowStyle);
                 } else {
@@ -448,14 +445,14 @@ public class RestQuantityForJobOrders {
 //                sheet.getCells().get("D" + rowIdx).setStyle(discriptionDataStyle);
 //            }
 
-                sheet.getCells().get("D" + rowIdx).putValue(pand.getFinishType());
+                sheet.getCells().get("D" + rowIdx).putValue(band.getFinishType());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("D" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("D" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("E" + rowIdx).putValue(pand.getThickness());
+                sheet.getCells().get("E" + rowIdx).putValue(band.getThickness());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("E" + rowIdx).setStyle(shadowStyle);
                 } else {
@@ -477,27 +474,27 @@ public class RestQuantityForJobOrders {
 //                    sheet.getCells().get("G" + rowIdx).setStyle(discriptionDataStyle);
 //                }
 
-                sheet.getCells().get("F" + rowIdx).putValue(pand.getUnit());
+                sheet.getCells().get("F" + rowIdx).putValue(band.getUnit());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("F" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("F" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                sheet.getCells().get("G" + rowIdx).putValue(pand.getTotalQuantity());
+                sheet.getCells().get("G" + rowIdx).putValue(band.getTotalQuantity());
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("G" + rowIdx).setStyle(shadowStyle);
                 } else {
                     sheet.getCells().get("G" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                Double restTotalAmount = pandsToJobOrderRepository.sumMainTotalByPandCode(pand.getProjectProfileId(), pand.getPandCode());
+                Double restTotalAmount = bandsToJobOrderRepository.sumMainTotalByBandCode(band.getProjectProfile().getId(), band.getBandCode());
 
                 if (restTotalAmount == null) {
                     restTotalAmount = 0.0;
                 }
 
-                sheet.getCells().get("H" + rowIdx).putValue(pand.getTotalQuantity() - restTotalAmount);
+                sheet.getCells().get("H" + rowIdx).putValue(band.getTotalQuantity() - restTotalAmount);
                 if (rowIdx % 2 != 0) {
                     sheet.getCells().get("H" + rowIdx).setStyle(shadowStyle);
                 } else {
@@ -511,7 +508,7 @@ public class RestQuantityForJobOrders {
                     sheet.getCells().get("I" + rowIdx).setStyle(discriptionDataStyle);
                 }
 
-                Double totalAmount = exitJobOrderRepository.sumTotalByPandCode(pand.getProjectCode(), pand.getPandCode());
+                Double totalAmount = exitJobOrderRepository.sumTotalByBandCode(band.getProjectCode(), band.getBandCode());
 
                 if (totalAmount == null) {
                     totalAmount = 0.0;
@@ -555,5 +552,13 @@ public class RestQuantityForJobOrders {
         ByteArrayInputStream pdfInputStream = new ByteArrayInputStream(pdfOutputStream.toByteArray());
 
         return new InputStreamResource(pdfInputStream);
+    }
+
+    public InputStreamResource getReport(Long id, int fileFlag) throws Exception {
+        if(fileFlag == 1){
+            return getPdf( id);
+        }else{
+            return buildReport( id);
+        }
     }
 }

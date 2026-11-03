@@ -7,6 +7,7 @@ import java.util.List;
 
 @Data
 public class MaterialIssueRequestDto {
+    private Long projectProfileId;
     private String projectName;
     private String projectNumber;
     private String workOrderNo;

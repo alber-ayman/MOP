@@ -6,10 +6,8 @@ import lombok.*;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
 
-import java.util.Date;
 import java.util.List;
 
-@Data
 @Getter
 @Setter
 @NoArgsConstructor
@@ -22,9 +20,10 @@ public class JobOrder {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-//    @SequenceGenerator(sequenceName = "PAND_SEQ", allocationSize = 1, name = "PAND_SEQ")
     @Column(name = "ID")
     private Long id;
+
+    private Long projectId;
 
     private String jobOrderNumber;
 
@@ -44,7 +43,7 @@ public class JobOrder {
 
     private String jobOrderTime;
 
-    private Long projectProfileId;
+//    private Long projectProfileId;
 
     private String fileDB;
 
@@ -52,11 +51,11 @@ public class JobOrder {
 
     private String createdBy;
 
-    private String installementArea;
+    private String installmentArea;
 
     private boolean approved;
 
-    private boolean manfacturingApprove;
+    private boolean manufacturingApprove;
 
     private boolean storeApproved;
 
@@ -82,12 +81,16 @@ public class JobOrder {
 
     private Double totalDelivered;
 
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OneToMany(orphanRemoval = true, fetch = FetchType.LAZY,mappedBy = "jobOrder")
     @JsonIgnore
-    private List<PandsToJobOrder> pandsToJobOrders;
+    private List<BandsToJobOrder> bandsToJobOrders;
 
-    @Lob
-    @Column(columnDefinition = "LONGBLOB")
+    @ManyToOne( fetch = FetchType.LAZY)
+    @JoinColumn(name = "PROJECT_PROFILE_ID")
+    @JsonIgnore
+    private ProjectProfile projectProfile;
+
+    @Column(name = "image")
     private byte[] image;
 
     private String imageDescription;
@@ -97,5 +100,7 @@ public class JobOrder {
     private int status;
 
     private String statusName;
+
+    private Boolean variation;
 
 }

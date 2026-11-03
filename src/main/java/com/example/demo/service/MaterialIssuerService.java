@@ -4,7 +4,9 @@ import com.aspose.cells.*;
 import com.example.demo.DTO.MaterialIssueItemDto;
 import com.example.demo.DTO.MaterialIssueRequestDto;
 import com.example.demo.models.MaterialIssueRequest;
+import com.example.demo.models.ProjectProfile;
 import com.example.demo.repository.MaterialIssueRequestReporitory;
+import com.example.demo.repository.ProjectProfileRepository;
 import com.example.demo.repository.login.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
@@ -14,6 +16,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class MaterialIssuerService {
@@ -22,6 +25,9 @@ public class MaterialIssuerService {
     MaterialIssueRequestReporitory materialIssueRequestReporitory;
     @Autowired
     UserRepository userRepository;
+
+    @Autowired
+    ProjectProfileRepository projectProfileRepository;
 
     public byte[] export(MaterialIssueRequestDto dto) throws Exception {
 
@@ -458,15 +464,17 @@ public class MaterialIssuerService {
     }
 
     private void saveMaterialIssueRequest(MaterialIssueRequestDto dto) {
+
+        Optional<ProjectProfile> projectProfile = projectProfileRepository.findByProjectName(dto.getProjectName());
         List<MaterialIssueRequest> materialIssueRequestList = new ArrayList<>();
         for(int i =0; i< dto.getItems().size();i++){
             MaterialIssueRequest materialIssueRequest = new MaterialIssueRequest();
             materialIssueRequest.setProjectName(dto.getProjectName());
             materialIssueRequest.setProjectNumber(dto.getProjectNumber());
+            materialIssueRequest.setProjectProfileId(projectProfile.get().getId());
             materialIssueRequest.setWorkOrderNo(dto.getWorkOrderNo());
             materialIssueRequest.setRequestedBy(dto.getRequestedBy());
             materialIssueRequest.setDate(dto.getDate());
-
             materialIssueRequest.setNo(dto.getItems().get(i).getNo());
             materialIssueRequest.setItem(dto.getItems().get(i).getItem());
             materialIssueRequest.setThickCm(dto.getItems().get(i).getThickCm());
@@ -476,6 +484,7 @@ public class MaterialIssuerService {
             materialIssueRequest.setW(dto.getItems().get(i).getW());
             materialIssueRequest.setTotalSqm(dto.getItems().get(i).getTotalSqm());
             materialIssueRequest.setIssueReturn(dto.getItems().get(i).getIssueReturn());
+            materialIssueRequest.setStoreManager(true);
             materialIssueRequestList.add(materialIssueRequest);
         }
         materialIssueRequestReporitory.saveAll(materialIssueRequestList);

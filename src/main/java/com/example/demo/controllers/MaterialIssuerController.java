@@ -6,21 +6,13 @@ import com.example.demo.models.MaterialIssueRequest;
 import com.example.demo.repository.JobOrderRepository;
 import com.example.demo.repository.MaterialIssueRequestReporitory;
 import com.example.demo.service.MaterialIssuerService;
-import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.rest.webmvc.ResourceNotFoundException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.io.ByteArrayInputStream;
-import java.sql.SQLException;
 import java.util.List;
-import java.util.Optional;
 
 @CrossOrigin(origins = "*")
 
@@ -67,8 +59,28 @@ public class MaterialIssuerController {
     }
 
     @PostMapping("/getSalesMaterialIssuer")
-    public ResponseEntity<List<MaterialIssueRequest>> getSalesMaterialIssuer(@RequestParam(name = "jobOrderNumber") Long workOrder) throws Exception {
-        Optional<JobOrder> jobOrder = jobOrderRepository.findById(workOrder);
-        return new ResponseEntity<>(materialIssueRequestReporitory.findAllByWorkOrderNo(jobOrder.get().getJobOrderNumber()), HttpStatus.OK);
+    public ResponseEntity<List<MaterialIssueRequest>> getSalesMaterialIssuer(@RequestParam(name = "jobOrderNumber") String jobOrderNumber) {
+
+        return new ResponseEntity<>(materialIssueRequestReporitory.findAllByWorkOrderNo(jobOrderNumber), HttpStatus.OK);
+    }
+
+    @GetMapping("/getOpenMaterialIssuer")
+    public ResponseEntity<List<MaterialIssueRequest>> getOpenMaterialIssuer() {
+        return new ResponseEntity<>(materialIssueRequestReporitory.findByStoreManagerTrue(), HttpStatus.OK);
+    }
+
+    @GetMapping("/getOpenGeneralManagerMaterialIssuer")
+    public ResponseEntity<List<MaterialIssueRequest>> getOpenGeneralManagerMaterialIssuer() {
+        return new ResponseEntity<>(materialIssueRequestReporitory.findByGeneralManagerTrue(), HttpStatus.OK);
+    }
+
+    @PostMapping("/finishMaterialIssuer")
+    public ResponseEntity<?> finishMaterialIssuer(@RequestParam(name = "jobOrderNumber") String jobOrderNumber) {
+        return new ResponseEntity<>(materialIssueRequestReporitory.updateStoreManagerByWorkOrderNo(jobOrderNumber), HttpStatus.OK);
+    }
+
+    @PostMapping("/generalManagerMaterialIssuerApproval")
+    public ResponseEntity<?> generalManagerApproval(@RequestParam(name = "jobOrderNumber") String jobOrderNumber) {
+        return new ResponseEntity<>(materialIssueRequestReporitory.generalManagerApproval(jobOrderNumber), HttpStatus.OK);
     }
 }

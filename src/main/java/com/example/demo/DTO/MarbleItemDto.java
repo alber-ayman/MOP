@@ -13,7 +13,7 @@ public class MarbleItemDto {
     private String unit;
     private String rawType;
     private String rawUsed;
-    private String pandCode;
+    private String bandCode;
     private String description;
     private String additionalDescription;
     private double total;

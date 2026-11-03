@@ -3,6 +3,7 @@ package com.example.demo.controllers.data;
 import com.example.demo.models.Engineers;
 import com.example.demo.service.data.EngineersService;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.rest.webmvc.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -16,20 +17,20 @@ import java.util.List;
 @RestController
 //@CrossOrigin(origins = "http://192.168.1.249:4200")
 @CrossOrigin(origins = "*")
-
 @RequestMapping("/api/Engineers")
+@Slf4j
 public class EngineersController {
 
     @Autowired
     EngineersService engineersService;
 
     @GetMapping("/all")
-    @PreAuthorize("hasRole('USER') or hasRole('MODERATOR') or hasRole('ADMIN')")
-    public ResponseEntity<List<Engineers>> getAllEngineers() throws SQLException {
+//    @PreAuthorize("hasRole('USER') or hasRole('MODERATOR') or hasRole('ADMIN')")
+    public ResponseEntity<List<String>> getAllEngineers() throws SQLException {
         try {
             return engineersService.getAllEngineers();
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error(e.getMessage());
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }

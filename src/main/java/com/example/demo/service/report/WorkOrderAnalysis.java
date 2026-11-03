@@ -1,29 +1,30 @@
 package com.example.demo.service.report;
 
 import com.aspose.cells.*;
+import com.aspose.cells.Cell;
 import com.aspose.cells.Color;
-import com.aspose.cells.Font;
 import com.aspose.cells.Picture;
 import com.aspose.cells.Workbook;
 import com.example.demo.models.ExitJobOrder;
 import com.example.demo.models.JobOrder;
-import com.example.demo.models.PandsToJobOrder;
+import com.example.demo.models.BandsToJobOrder;
+import com.example.demo.models.ProjectProfile;
 import com.example.demo.repository.ExitJobOrderRepository;
 import com.example.demo.repository.JobOrderRepository;
-import com.example.demo.repository.PandsToJobOrderRepository;
+import com.example.demo.repository.BandsToJobOrderRepository;
+import com.example.demo.repository.ProjectProfileRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.xssf.usermodel.XSSFPrintSetup;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.InputStreamResource;
-import org.springframework.data.rest.webmvc.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -40,208 +41,382 @@ public class WorkOrderAnalysis {
 
     private final ExitJobOrderRepository exitJobOrderRepository;
 
-    private final PandsToJobOrderRepository pandsToJobOrderRepository;
+    private final ProjectProfileRepository projectProfileRepository;
+
+    private final BandsToJobOrderRepository bandsToJobOrderRepository;
 
     private final JobOrderRepository jobOrderRepository;
 
+    public InputStreamResource getExcel(
+            Long id,
+            String fromDate,
+            String toDate,
+            String status) throws Exception {
 
-//    public ByteArrayInputStream buildReport(Long id) {
-//        try {
-//            Workbook workbook = new XSSFWorkbook();
-//            Sheet sheet = workbook.createSheet("rest quantity");
-//            sheet.setRightToLeft(false);
-//
-//            XSSFPrintSetup printSetup = (XSSFPrintSetup) sheet.getPrintSetup();
-//            printSetup.setLandscape(true);
-//
-////            Font font = workbook.createFont();
-////            font.setBold(true);
-//            // Header
-//            Row firstRow = sheet.createRow(0);
-//
-//            CellStyle cellStyle = workbook.createCellStyle();
-////            cellStyle.setFont(font);
-//            cellStyle.setAlignment(HorizontalAlignment.CENTER);
-//
-//            int widthInCharacters = 12;
-//            sheet.setColumnWidth(0, widthInCharacters * 256);
-//            sheet.setColumnWidth(1, widthInCharacters * 256);
-//            sheet.setColumnWidth(2, widthInCharacters * 256);
-//            sheet.setColumnWidth(3, widthInCharacters * 256);
-//            sheet.setColumnWidth(4, widthInCharacters * 256);
-//            sheet.setColumnWidth(5, widthInCharacters * 256);
-//            sheet.setColumnWidth(6, widthInCharacters * 256);
-//            sheet.setColumnWidth(7, widthInCharacters * 256);
-//            sheet.setColumnWidth(8, widthInCharacters * 256);
-//            sheet.setColumnWidth(9, widthInCharacters * 256);
-//            sheet.setColumnWidth(10, widthInCharacters * 256);
-//            sheet.setColumnWidth(11, widthInCharacters * 256);
-//            sheet.setColumnWidth(12, widthInCharacters * 256);
-//            sheet.setColumnWidth(13, widthInCharacters * 256);
-//            sheet.setColumnWidth(14, widthInCharacters * 256);
-//            sheet.setColumnWidth(15, widthInCharacters * 256);
-//            sheet.setColumnWidth(16, widthInCharacters * 256);
-//
-//            Cell firstRow01 = firstRow.createCell(0);
-//            Cell firstRow1 = firstRow.createCell(1);
-//            Cell firstRow2 = firstRow.createCell(2);
-//            Cell firstRow3 = firstRow.createCell(3);
-//            Cell firstRow4 = firstRow.createCell(4);
-//            Cell firstRow8 = firstRow.createCell(8);
-//            Cell firstRow9 = firstRow.createCell(9);
-//            Cell firstRow10 = firstRow.createCell(10);
-//            Cell firstRow11 = firstRow.createCell(11);
-//            Cell firstRow12 = firstRow.createCell(12);
-//            Cell firstRow13 = firstRow.createCell(13);
-//            Cell firstRow14 = firstRow.createCell(14);
-//            Cell firstRow15 = firstRow.createCell(15);
-//
-//            firstRow.createCell(0).setCellValue("Project Name");
-//            firstRow01.setCellStyle(cellStyle);
-//            firstRow.createCell(1).setCellValue("Project Code");
-//            firstRow1.setCellStyle(cellStyle);
-//            firstRow.createCell(2).setCellValue("Engineer Name");
-//            firstRow2.setCellStyle(cellStyle);
-//            firstRow.createCell(3).setCellValue("Band Code");
-//            firstRow3.setCellStyle(cellStyle);
-//            firstRow.createCell(4).setCellValue("Description");
-//            firstRow4.setCellStyle(cellStyle);
-//
-//            firstRow.createCell(5).setCellValue("Material");
-//            firstRow8.setCellStyle(cellStyle);
-//            firstRow.createCell(6).setCellValue("Material used");
-//            firstRow9.setCellStyle(cellStyle);
-//            firstRow.createCell(7).setCellValue("Finishing");
-//            firstRow10.setCellStyle(cellStyle);
-//            firstRow.createCell(8).setCellValue("Thickness");
-//            firstRow11.setCellStyle(cellStyle);
-//            firstRow.createCell(9).setCellValue("Height");
-//            firstRow12.setCellStyle(cellStyle);
-//            firstRow.createCell(10).setCellValue("Width");
-//            firstRow13.setCellStyle(cellStyle);
-//
-//            firstRow.createCell(11).setCellValue("Unit");
+        org.apache.poi.ss.usermodel.Workbook workbook = new XSSFWorkbook();
+        Sheet sheet = workbook.createSheet("Work Orders Analysis");
 
-    /// /            firstRow6.setCellStyle(cellStyle);
-//
-//            firstRow.createCell(12).setCellValue("Total permit");
-//            firstRow14.setCellStyle(cellStyle);
-//
-//            firstRow.createCell(13).setCellValue("Total used Material");
-//            firstRow15.setCellStyle(cellStyle);
-//
-//            int rowIdx = 1;
-//
-//            List<String> bandsToRaws = exitJobOrderRepository.findDistinctRawTypes(id);
-//
-//            for (String bandsToRaw : bandsToRaws) {
-//
-//                List<ExitJobOrder> bands = exitJobOrderRepository.findAllByRawType(id, pandsToRaw);
-//
-//                for (ExitJobOrder band : pands) {
-//
-//                    Row row = sheet.createRow(rowIdx);
-//                    Cell cellRawType = row.createCell(0);
-//                    cellRawType.setCellValue(pand.getProjectName());
-//                    cellRawType.setCellStyle(cellStyle);
-//
-//                    Cell projectCode = row.createCell(1);
-//                    projectCode.setCellValue(pand.getProjectCode());
-//                    projectCode.setCellStyle(cellStyle);
-//
-//                    Cell engName = row.createCell(2);
-//                    engName.setCellValue(pand.getEngineerName());
-//                    engName.setCellStyle(cellStyle);
-//
-//                    Cell pandCode = row.createCell(3);
-//                    pandCode.setCellValue(pand.getPandCode());
-//                    pandCode.setCellStyle(cellStyle);
-//
-//                    Cell discription = row.createCell(4);
-//                    discription.setCellValue(pand.getDescription());
-//                    discription.setCellStyle(cellStyle);
-//
-//
-//                    Cell rawType = row.createCell(5);
-//                    rawType.setCellValue(pand.getRawType());
-//                    rawType.setCellStyle(cellStyle);
-//
-//                    Cell rawUsed = row.createCell(6);
-//                    rawUsed.setCellValue(pand.getRawUsed());
-//                    rawUsed.setCellStyle(cellStyle);
-//
-//                    Cell finishType = row.createCell(7);
-//                    finishType.setCellValue(pand.getFinishType());
-//                    finishType.setCellStyle(cellStyle);
-//
-//                    Cell thickness = row.createCell(8);
-//                    thickness.setCellValue(pand.getThickness());
-//                    thickness.setCellStyle(cellStyle);
-//
-//                    Cell height = row.createCell(9);
-//                    height.setCellValue(pand.getHeight());
-//                    height.setCellStyle(cellStyle);
-//
-//                    Cell width = row.createCell(10);
-//                    width.setCellValue(pand.getWidth());
-//                    width.setCellStyle(cellStyle);
-//
-//                    Cell unit = row.createCell(11);
-//                    unit.setCellValue(pand.getUnit());
-//                    unit.setCellStyle(cellStyle);
-//
-//                    String totalAmount = String.valueOf(exitJobOrderRepository.sumQuantityByRawType(pand.getProjectCode(), pand.getRawType()));
-//
-//                    if (totalAmount == null) {
-//                        totalAmount = "0";
-//                    }
-//
-//                    Cell total = row.createCell(12);
-//                    total.setCellValue(totalAmount);
-//                    total.setCellStyle(cellStyle);
-//
-//                    String totalAmountProducted = String.valueOf(exitJobOrderRepository.sumQuantityUsedRaws(pand.getProjectCode(), pand.getRawType()));
-//
-//                    if (totalAmountProducted == null) {
-//                        totalAmountProducted = "0";
-//                    }
-//
-//                    Cell totalProducted = row.createCell(13);
-//                    totalProducted.setCellValue(totalAmountProducted);
-//                    totalProducted.setCellStyle(cellStyle);
-//
-//                    rowIdx++;
-//                }
-//                rowIdx++;
-//            }
-//
-//            System.out.println("////////////////////////////");
-//            sheet.autoSizeColumn(0);
-//            sheet.autoSizeColumn(1);
-//            sheet.autoSizeColumn(2);
-//            sheet.autoSizeColumn(3);
-//            sheet.autoSizeColumn(4);
-//            sheet.autoSizeColumn(5);
-//            sheet.autoSizeColumn(6);
-//            sheet.autoSizeColumn(7);
-//            sheet.autoSizeColumn(8);
-//            sheet.autoSizeColumn(9);
-//            sheet.autoSizeColumn(10);
-//            sheet.autoSizeColumn(11);
-//            sheet.autoSizeColumn(12);
-//            sheet.autoSizeColumn(13);
-//
-//            ByteArrayOutputStream fileOut = new ByteArrayOutputStream();
-//            workbook.write(fileOut);
-//            workbook.close();
-//
-//            return new ByteArrayInputStream(fileOut.toByteArray());
-//
-//        } catch (Exception e) {
-//            log.error(e.getMessage());
-//        }
-//        return null;
-//    }
+        createExcelContent(
+                workbook,
+                sheet,
+                id,
+                fromDate,
+                toDate,
+                status
+        );
+
+        for (int i = 0; i <= 8; i++) {
+            sheet.autoSizeColumn(i);
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        workbook.write(out);
+        workbook.close();
+
+        return new InputStreamResource(
+                new ByteArrayInputStream(out.toByteArray()));
+    }
+
+    private void createExcelContent(
+            org.apache.poi.ss.usermodel.Workbook workbook,
+            Sheet sheet,
+            Long id,
+            String fromDate,
+            String toDate,
+            String status) throws Exception {
+
+
+        CellStyle headerStyle =
+                createHeaderStyle(workbook);
+
+        CellStyle dataStyle =
+                createDataStyle(workbook);
+
+
+        CellStyle alternateStyle =
+                createAlternateRowStyle(workbook);
+
+        addLogo(workbook, sheet);
+
+        createTitle(sheet, workbook);
+
+        createHeader(
+                sheet,
+                headerStyle,
+                Objects.equals(status, "1")
+        );
+
+
+        DateTimeFormatter inputFormatter =
+                DateTimeFormatter.ofPattern("yyyy-MM-dd");
+
+        DateTimeFormatter outputFormatter =
+                DateTimeFormatter.ofPattern("dd.MM.yy");
+
+        String from = LocalDate
+                .parse(fromDate, inputFormatter)
+                .format(outputFormatter);
+
+        String to = LocalDate
+                .parse(toDate, inputFormatter)
+                .format(outputFormatter);
+
+
+        int row = 7;
+
+        double totalSqm = 0;
+        double totalExitSqm = 0;
+        double totalDelivered = 0;
+
+        List<JobOrder> jobOrders;
+
+        if (id == 0) {
+            if (Objects.equals(status, "0")) {
+                jobOrders = jobOrderRepository.findByAllProjectProfileIdByDate(from, to);
+            } else {
+                jobOrders = jobOrderRepository.findByAllProjectAndDateAndPercentageStatus(from, to, Integer.parseInt(status));
+            }
+        } else {
+            if (Objects.equals(status, "0")) {
+                jobOrders = jobOrderRepository.findByProjectProfileIdByDate(id, from, to);
+            } else {
+                jobOrders = jobOrderRepository.findByProjectAndDateAndPercentageStatus(id, from, to, Integer.parseInt(status));
+            }
+        }
+
+        for (JobOrder jobOrder : jobOrders) {
+
+            List<BandsToJobOrder> bands =
+                    bandsToJobOrderRepository.findByJobOrder_JobOrderNumber(jobOrder.getJobOrderNumber());
+
+            List<ExitJobOrder> exits =
+                    exitJobOrderRepository.findByJobOrderId(jobOrder.getJobOrderNumber());
+
+            double sqm = getTotalInSquareMeter(bands);
+            double exitSqm = getExitTotalInSquareMeter(exits);
+
+            double delivered =
+                    Optional.ofNullable(jobOrder.getTotalDelivered()).orElse(0.0);
+
+            totalSqm += sqm;
+            totalExitSqm += exitSqm;
+            totalDelivered += delivered;
+
+            writeJobOrderRow(
+                    sheet,
+                    row,
+                    jobOrder,
+                    sqm,
+                    exitSqm,
+                    delivered,
+                    dataStyle,
+                    alternateStyle,
+                    Objects.equals(status, "1")
+            );
+
+            row++;
+        }
+
+        writeTotalsRow(
+                sheet,
+                row + 1,
+                totalSqm,
+                totalExitSqm,
+                totalDelivered,
+                dataStyle,
+                Objects.equals(status, "1")
+        );
+
+    }
+
+    private CellStyle createHeaderStyle(org.apache.poi.ss.usermodel.Workbook workbook) {
+
+        CellStyle style = workbook.createCellStyle();
+
+        style.setAlignment(HorizontalAlignment.CENTER);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+
+        Font font = workbook.createFont();
+        font.setBold(true);
+        font.setFontHeightInPoints((short) 12);
+
+        style.setFont(font);
+
+        return style;
+    }
+
+    private CellStyle createDataStyle(org.apache.poi.ss.usermodel.Workbook workbook) {
+
+        CellStyle style = workbook.createCellStyle();
+
+        style.setAlignment(HorizontalAlignment.CENTER);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+
+        Font font = workbook.createFont();
+        font.setFontHeightInPoints((short) 11);
+
+        style.setFont(font);
+
+        return style;
+    }
+
+    private CellStyle createAlternateRowStyle(org.apache.poi.ss.usermodel.Workbook workbook) {
+
+        CellStyle style = createDataStyle(workbook);
+
+        style.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+        style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
+        return style;
+    }
+
+    private void createTitle(Sheet sheet, org.apache.poi.ss.usermodel.Workbook workbook) {
+
+        Row row = sheet.createRow(2);
+
+        org.apache.poi.ss.usermodel.Cell cell = row.createCell(2);
+        cell.setCellValue("Work Orders Analysis");
+
+        CellStyle style = workbook.createCellStyle();
+
+        Font font = workbook.createFont();
+        font.setBold(true);
+        font.setFontHeightInPoints((short) 16);
+
+        style.setFont(font);
+        style.setAlignment(HorizontalAlignment.CENTER);
+
+        cell.setCellStyle(style);
+
+        sheet.addMergedRegion(
+                new CellRangeAddress(
+                        2, 3,
+                        2, 4
+                ));
+    }
+
+    private void addLogo(
+            org.apache.poi.ss.usermodel.Workbook workbook,
+            Sheet sheet) throws Exception {
+
+        InputStream is =
+                new ClassPathResource("static/ORYX.jpeg")
+                        .getInputStream();
+
+        byte[] bytes = is.readAllBytes();
+
+        int pictureIdx =
+                workbook.addPicture(
+                        bytes,
+                        org.apache.poi.ss.usermodel.Workbook.PICTURE_TYPE_JPEG);
+
+        Drawing<?> drawing =
+                sheet.createDrawingPatriarch();
+
+        CreationHelper helper =
+                workbook.getCreationHelper();
+
+        ClientAnchor anchor =
+                helper.createClientAnchor();
+
+        anchor.setCol1(0);
+        anchor.setRow1(0);
+
+        org.apache.poi.ss.usermodel.Picture picture =
+                drawing.createPicture(anchor, pictureIdx);
+
+        picture.resize(0.6);
+    }
+
+    private void createHeader(
+            Sheet sheet,
+            CellStyle style,
+            boolean showPercentage) {
+
+        Row row =
+                sheet.createRow(5);
+
+        String[] headers = {
+                "Project Name",
+                "Project Code",
+                "Engineer Name",
+                "Work Order",
+                "M²",
+                "Permitted in M²"
+        };
+
+        for (int i = 0; i < headers.length; i++) {
+
+            org.apache.poi.ss.usermodel.Cell cell =
+                    row.createCell(i + 2);
+
+            cell.setCellValue(headers[i]);
+            cell.setCellStyle(style);
+        }
+
+        if (showPercentage) {
+
+            org.apache.poi.ss.usermodel.Cell cell =
+                    row.createCell(8);
+
+            cell.setCellValue("Permitted %");
+            cell.setCellStyle(style);
+        }
+    }
+
+    private void writeJobOrderRow(
+            Sheet sheet,
+            int rowIndex,
+            JobOrder job,
+            double sqm,
+            double exitSqm,
+            double delivered,
+            CellStyle normalStyle,
+            CellStyle alternateStyle,
+            boolean showPercentage) {
+
+        CellStyle style =
+                rowIndex % 2 == 0
+                        ? normalStyle
+                        : alternateStyle;
+
+        Row row =
+                sheet.createRow(rowIndex);
+
+        createCell(row, 2, job.getProjectName(), style);
+        createCell(row, 3, job.getProjectCode(), style);
+        createCell(row, 4, job.getEngineerName(), style);
+        createCell(row, 5, job.getJobOrderNumber(), style);
+
+        createCell(row, 6, round(sqm), style);
+        createCell(row, 7, round(exitSqm), style);
+
+        if (showPercentage) {
+
+            createCell(
+                    row,
+                    8,
+                    String.format("%.2f %%", delivered),
+                    style
+            );
+        }
+    }
+
+    private void createCell(
+            Row row,
+            int column,
+            Object value,
+            CellStyle style) {
+
+        org.apache.poi.ss.usermodel.Cell cell =
+                row.createCell(column);
+
+        if (value instanceof Number) {
+            cell.setCellValue(
+                    ((Number) value).doubleValue());
+        } else {
+            cell.setCellValue(
+                    String.valueOf(value));
+        }
+
+        cell.setCellStyle(style);
+    }
+
+    private void writeTotalsRow(
+            Sheet sheet,
+            int rowIndex,
+            double totalSqm,
+            double totalExitSqm,
+            double totalDelivered,
+            CellStyle style,
+            boolean showPercentage) {
+
+        Row row =
+                sheet.createRow(rowIndex);
+
+        createCell(row, 6, round(totalSqm), style);
+        createCell(row, 7, round(totalExitSqm), style);
+
+        if (showPercentage) {
+
+            createCell(
+                    row,
+                    8,
+                    String.format("%.2f %%", totalDelivered),
+                    style
+            );
+        }
+    }
+
     public InputStreamResource getPdf(Long id, String fromDate, String toDate, String status) throws Exception {
 
         Workbook workbook = new Workbook();
@@ -254,6 +429,7 @@ public class WorkOrderAnalysis {
         Style dataStyle = createDataStyle(sheet);
         Style alternateStyle = createAlternateRowStyle(workbook);
 
+        createLabels(sheet, id, fromDate,  toDate,  status);
         addLogo(sheet);
         createTitle(sheet);
         createHeader(sheet, headerStyle, Objects.equals(status, "1"));
@@ -270,13 +446,13 @@ public class WorkOrderAnalysis {
             if (Objects.equals(status, "0")) {
                 jobOrders = jobOrderRepository.findByAllProjectProfileIdByDate(from, to);
             } else {
-                jobOrders = jobOrderRepository.findByAllProjectAndDateAndPercentageStatus( from, to, status);
+                jobOrders = jobOrderRepository.findByAllProjectAndDateAndPercentageStatus(from, to, Integer.parseInt(status));
             }
         } else {
             if (Objects.equals(status, "0")) {
                 jobOrders = jobOrderRepository.findByProjectProfileIdByDate(id, from, to);
             } else {
-                jobOrders = jobOrderRepository.findByProjectAndDateAndPercentageStatus(id, from, to, status);
+                jobOrders = jobOrderRepository.findByProjectAndDateAndPercentageStatus(id, from, to, Integer.parseInt(status));
             }
         }
         int row = 7;
@@ -287,13 +463,13 @@ public class WorkOrderAnalysis {
 
         for (JobOrder jobOrder : jobOrders) {
 
-            List<PandsToJobOrder> pands =
-                    pandsToJobOrderRepository.findByJobOrderId(jobOrder.getJobOrderNumber());
+            List<BandsToJobOrder> bands =
+                    bandsToJobOrderRepository.findByJobOrder_JobOrderNumber(jobOrder.getJobOrderNumber());
 
             List<ExitJobOrder> exits =
                     exitJobOrderRepository.findByJobOrderId(jobOrder.getJobOrderNumber());
 
-            double sqm = getTotalInSquareMeter(pands);
+            double sqm = getTotalInSquareMeter(bands);
             double exitSqm = getExitTotalInSquareMeter(exits);
 
             double delivered =
@@ -334,11 +510,65 @@ public class WorkOrderAnalysis {
 
         sheet.autoFitColumns();
 
+
         ByteArrayOutputStream out = new ByteArrayOutputStream();
+
         workbook.save(out, SaveFormat.PDF);
+
 
         return new InputStreamResource(
                 new ByteArrayInputStream(out.toByteArray()));
+
+    }
+
+    private void createLabels(Worksheet sheet, long id, String fromDate, String toDate, String status) {
+
+        Cells cells = sheet.getCells();
+
+        Style labelStyle = cells.getStyle();
+
+        labelStyle.getFont().setName("Arial");
+        labelStyle.getFont().setBold(true);
+        labelStyle.getFont().setSize(10);
+
+        labelStyle.setHorizontalAlignment(TextAlignmentType.LEFT);
+        labelStyle.setVerticalAlignment(TextAlignmentType.CENTER);
+        String projectProfile;
+        if(id ==0){
+            projectProfile = "All Projects";
+        }else{
+            Optional<ProjectProfile> profile = projectProfileRepository.findById(id);
+            projectProfile = profile.get().getProjectName();
+        }
+
+        switch (status) {
+            case "0" -> status = "All";
+            case "1" -> status = "%";
+            case "2" -> status = "Under Fabrication";
+            case null, default -> status = "Closed";
+        }
+
+        cells.get("B1").putValue("Project: " + projectProfile);
+        cells.get("B1").setStyle(labelStyle);
+
+//        cells.get("C1").putValue(projectProfile);
+//        cells.get("C1").setStyle(labelStyle);
+
+        cells.get("C1").putValue("Status: " + status );
+        cells.get("C1").setStyle(labelStyle);
+
+        cells.get("D1").putValue("From: " + fromDate);
+        cells.get("D1").setStyle(labelStyle);
+
+//        cells.get("C3").putValue(fromDate);
+//        cells.get("C3").setStyle(labelStyle);
+
+        cells.get("E1").putValue("To: " + toDate);
+        cells.get("E1").setStyle(labelStyle);
+
+//        cells.get("G3").putValue(toDate);
+//        cells.get("G3").setStyle(labelStyle);
+
     }
 
     private void configurePage(Worksheet sheet) {
@@ -614,7 +844,7 @@ public class WorkOrderAnalysis {
                 ).sum();
     }
 
-    private double getTotalInSquareMeter(List<PandsToJobOrder> list) {
+    private double getTotalInSquareMeter(List<BandsToJobOrder> list) {
 
         if (list == null || list.isEmpty())
             return 0;
@@ -625,7 +855,7 @@ public class WorkOrderAnalysis {
 
                         item.getMainQuantity()
 
-                                * Double.parseDouble(item.getRepetition())
+                                * item.getRepetition()
 
                                 * Double.parseDouble(item.getHeight())
 
@@ -636,18 +866,12 @@ public class WorkOrderAnalysis {
                 ).sum();
     }
 
-    private InputStreamResource exportPdf(Workbook workbook)
-            throws Exception {
+    public InputStreamResource getReport(Long id, String fromDate, String toDate, String status, int fileFlag) throws Exception {
 
-        ByteArrayOutputStream out =
-                new ByteArrayOutputStream();
-
-        workbook.save(out, SaveFormat.PDF);
-
-        return new InputStreamResource(
-
-                new ByteArrayInputStream(out.toByteArray())
-
-        );
+        if(fileFlag == 1){
+           return getPdf( id,  fromDate,  toDate,  status);
+        }else{
+           return getExcel( id,  fromDate,  toDate,  status);
+        }
     }
 }

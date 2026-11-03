@@ -23,7 +23,7 @@ public class ExitProcessJobOrder {
 
     private String jobOrderId;
 
-    private String pandCode;
+    private String bandCode;
 
     private String projectName;
 
@@ -41,7 +41,7 @@ public class ExitProcessJobOrder {
 
     private String installationArea;
 
-    private double quantity;
+    private Double quantity;
 
     private String unit;
 
@@ -63,7 +63,7 @@ public class ExitProcessJobOrder {
 
     private String repetition;
 
-    private String total;
+    private Double total;
 
     private String description;
 

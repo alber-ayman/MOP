@@ -46,6 +46,10 @@ public class RawTypeService {
 
     public ResponseEntity<RawTypes> saveRawType(RawTypes rawTypes) throws SQLException {
         try {
+            RawTypes savedRawTypes = rawTypeRepository.findByRawTypeName(rawTypes.getRawTypeName());
+            if(savedRawTypes != null) {
+                return new ResponseEntity<>(savedRawTypes, HttpStatus.CONFLICT);
+            }
             UUID uuid = UUID.randomUUID();
             // Convert UUID to a string and take the first 4 hex digits
             String uuidString = uuid.toString().replace("-", ""); // Remove hyphens
@@ -68,16 +72,18 @@ public class RawTypeService {
 
         rawTypes.setRawTypeName(updatedRawTypes.getRawTypeName());
 //        rawTypes.setCost(updatedRawTypes.getCost());
-//        rawTypes.setQuantity(updatedRawTypes.getQuantity());
+        rawTypes.setNumber(updatedRawTypes.getNumber());
         rawTypeRepository.save(rawTypes);
         return new ResponseEntity<>(rawTypes, HttpStatus.OK);
 
     }
 
-    public void deleteRawType(Long id) {
+    public ResponseEntity<?> deleteRawType(Long id) {
         RawTypes rawTypes = rawTypeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("rawType Not Found for ID: " + id));
 
         rawTypeRepository.deleteById(id);
+
+        return new ResponseEntity<>("Deleted Successfully", HttpStatus.OK);
     }
 }
